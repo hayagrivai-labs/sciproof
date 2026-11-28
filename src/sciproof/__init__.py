@@ -34,9 +34,10 @@ from sciproof.export import to_openlineage as export_openlineage  # noqa: E402
 from sciproof.export import to_requirements as export_requirements  # noqa: E402
 from sciproof.export import to_ro_crate as export_ro_crate  # noqa: E402
 from sciproof.export import to_zenodo as export_zenodo  # noqa: E402
-from sciproof.inspect_manifest import audit_manifest  # noqa: E402
-from sciproof.ledger import list_manifests  # noqa: E402
+from sciproof.inspect_manifest import audit_manifest, doctor_manifest  # noqa: E402
+from sciproof.ledger import ledger_merkle_root, list_manifests  # noqa: E402
 from sciproof.manifest import load_manifest  # noqa: E402
+from sciproof.merkle import compute_merkle_root, merkle_proof, verify_merkle_proof  # noqa: E402
 from sciproof.pipeline import pipeline_to_dot, pipeline_to_mermaid, verify_pipeline  # noqa: E402
 from sciproof.policy import PolicyError  # noqa: E402
 from sciproof.signing import SignatureError, sign_manifest  # noqa: E402
@@ -62,7 +63,9 @@ __all__ = [
     "__version__",
     "audit_manifest",
     "capture_experiment",
+    "compute_merkle_root",
     "diff_manifests",
+    "doctor_manifest",
     "export_attestation_card",
     "export_bundle",
     "export_cff",
@@ -74,13 +77,16 @@ __all__ = [
     "export_ro_crate",
     "export_typst",
     "export_zenodo",
+    "ledger_merkle_root",
     "list_manifests",
     "load_manifest",
+    "merkle_proof",
     "pipeline_to_dot",
     "pipeline_to_mermaid",
     "report_to_dict",
     "sign_manifest",
     "update_baseline",
     "verify_manifest",
+    "verify_merkle_proof",
     "verify_pipeline",
 ]

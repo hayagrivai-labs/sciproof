@@ -204,15 +204,16 @@ complete -c sciproof -n '__fish_sciproof_using_command calibrate' -s q -l quiet 
 complete -c sciproof -n '__fish_sciproof_positional calibrate 0' -F
 complete -c sciproof -n '__fish_sciproof_using_command diff' -s h -l help -d 'show this help message and exit'
 complete -c sciproof -n '__fish_sciproof_using_command diff' -l json -d 'same as --format json'
-complete -c sciproof -n '__fish_sciproof_using_command diff' -l format -d format -x -a 'text json markdown'
+complete -c sciproof -n '__fish_sciproof_using_command diff' -l format -d format -x -a 'text json markdown html'
 complete -c sciproof -n '__fish_sciproof_using_command diff' -s q -l quiet -d 'minimal terminal output: suppress banners and decorative headers'
 complete -c sciproof -n '__fish_sciproof_positional diff 0' -F
 complete -c sciproof -n '__fish_sciproof_positional diff 1' -F
 complete -c sciproof -n '__fish_sciproof_using_command list' -s h -l help -d 'show this help message and exit'
 complete -c sciproof -n '__fish_sciproof_using_command list' -s r -l recursive -d 'also look in subdirectories'
 complete -c sciproof -n '__fish_sciproof_using_command list' -l check -d 'verify every manifest'
+complete -c sciproof -n '__fish_sciproof_using_command list' -l merkle -d 'compute SHA-256 Merkle root over all valid manifests'
 complete -c sciproof -n '__fish_sciproof_using_command list' -l json -d 'same as --format json'
-complete -c sciproof -n '__fish_sciproof_using_command list' -l format -d format -x -a 'text json markdown junit'
+complete -c sciproof -n '__fish_sciproof_using_command list' -l format -d format -x -a 'text json markdown junit html'
 complete -c sciproof -n '__fish_sciproof_positional list 0' -a '(__fish_complete_directories)'
 complete -c sciproof -n '__fish_sciproof_using_command export' -s h -l help -d 'show this help message and exit'
 complete -c sciproof -n '__fish_sciproof_using_command export' -l format -d 'in-toto: an unsigned Statement v1 with hashes' -x -a 'in-toto dsse openlineage latex typst ro-crate attestation-card zenodo bundle requirements dockerfile cff'
@@ -228,6 +229,7 @@ complete -c sciproof -n '__fish_sciproof_using_command check-policy' -s h -l hel
 complete -c sciproof -n '__fish_sciproof_positional check-policy 0' -F
 complete -c sciproof -n '__fish_sciproof_using_command inspect' -s h -l help -d 'show this help message and exit'
 complete -c sciproof -n '__fish_sciproof_using_command inspect' -l audit -d 'compute Reproducibility Readiness Audit score'
-complete -c sciproof -n '__fish_sciproof_using_command inspect' -l json -d 'output audit result as JSON'
+complete -c sciproof -n '__fish_sciproof_using_command inspect' -l doctor -d 'compare recorded environment against current machine'
+complete -c sciproof -n '__fish_sciproof_using_command inspect' -l json -d 'output audit or doctor result as JSON'
 complete -c sciproof -n '__fish_sciproof_positional inspect 0' -F
 complete -c sciproof -n __fish_sciproof_value_output -F

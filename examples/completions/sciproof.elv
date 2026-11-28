@@ -55,7 +55,7 @@ var options = [
         -h --help --json --format -q --quiet
     ]
     &list=[
-        -h --help -r --recursive --check --json --format
+        -h --help -r --recursive --check --merkle --json --format
     ]
     &export=[
         -h --help --format --value -o --output
@@ -67,7 +67,7 @@ var options = [
         -h --help
     ]
     &inspect=[
-        -h --help --audit --json
+        -h --help --audit --doctor --json
     ]
 ]
 
@@ -79,10 +79,10 @@ var choices = [
         &--format=[text json]
     ]
     &diff=[
-        &--format=[text json markdown]
+        &--format=[text json markdown html]
     ]
     &list=[
-        &--format=[text json markdown junit]
+        &--format=[text json markdown junit html]
     ]
     &export=[
         &--format=[in-toto dsse openlineage latex typst ro-crate attestation-card zenodo bundle requirements dockerfile cff]

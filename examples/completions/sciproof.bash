@@ -32,11 +32,11 @@ _sciproof_flags() {
         update) echo "-h --help --yes --dry-run" ;;
         calibrate) echo "-h --help --yes --json -q --quiet" ;;
         diff) echo "-h --help --json -q --quiet" ;;
-        list) echo "-h --help -r --recursive --check --json" ;;
+        list) echo "-h --help -r --recursive --check --merkle --json" ;;
         export) echo "-h --help" ;;
         pipeline) echo "-h --help -q --quiet" ;;
         check-policy) echo "-h --help" ;;
-        inspect) echo "-h --help --audit --json" ;;
+        inspect) echo "-h --help --audit --doctor --json" ;;
     esac
 }
 
@@ -72,8 +72,8 @@ _sciproof_choices() {
     case "$1:$2" in
         verify:--format) echo "text json markdown junit sarif html" ;;
         calibrate:--format) echo "text json" ;;
-        diff:--format) echo "text json markdown" ;;
-        list:--format) echo "text json markdown junit" ;;
+        diff:--format) echo "text json markdown html" ;;
+        list:--format) echo "text json markdown junit html" ;;
         export:--format) echo "in-toto dsse openlineage latex typst ro-crate attestation-card zenodo bundle requirements dockerfile cff" ;;
         pipeline:--format) echo "text json markdown mermaid dot" ;;
     esac

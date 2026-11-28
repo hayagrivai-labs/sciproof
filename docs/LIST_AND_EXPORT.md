@@ -26,7 +26,10 @@ read.
 
 With `--check`, the exit status is the worst result: `0` if all `PASS`, `1` if any `FAIL` or is
 invalid, `2` if any is `INCONCLUSIVE`. This makes `sciproof list --check` a one-line check of every
-recorded experiment in a repository. `--format json` and `--format markdown` are available.
+recorded experiment in a repository. `--format json`, `--format markdown`, `--format junit`, and
+`--format html` (a self-contained interactive dashboard with live search and KPI cards) are
+available. Pass `--merkle` to compute a domain-separated SHA-256 Merkle root over all valid
+manifests in the ledger for tamper-evident suite attestation.
 
 ## `sciproof export`: for other tools
 

@@ -43,10 +43,17 @@ from sciproof.export import (
     to_requirements,
 )
 from sciproof.html_report import format_report_html
-from sciproof.inspect_manifest import audit_manifest, format_audit, inspect_file
+from sciproof.inspect_manifest import (
+    audit_manifest,
+    doctor_manifest,
+    format_audit,
+    format_doctor,
+    inspect_file,
+)
 from sciproof.junit import list_junit, report_junit
 from sciproof.latex import to_latex
 from sciproof.ledger import (
+    format_html,
     format_json,
     format_markdown,
     format_text,
@@ -562,7 +569,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
     dif.add_argument("--json", action="store_true", help="same as --format json")
 
-    dif.add_argument("--format", choices=("text", "json", "markdown"), default=None)
+    dif.add_argument("--format", choices=("text", "json", "markdown", "html"), default=None)
 
     dif.add_argument(
         "-q",
@@ -588,9 +595,17 @@ def _build_parser() -> argparse.ArgumentParser:
 
     lst.add_argument("--check", action="store_true", help="verify every manifest (integrity only)")
 
+    lst.add_argument(
+        "--merkle",
+        action="store_true",
+        help="compute and include a deterministic SHA-256 Merkle root over all valid manifests",
+    )
+
     lst.add_argument("--json", action="store_true", help="same as --format json")
 
-    lst.add_argument("--format", choices=("text", "json", "markdown", "junit"), default=None)
+    lst.add_argument(
+        "--format", choices=("text", "json", "markdown", "junit", "html"), default=None
+    )
 
     exp = sub.add_parser(
         "export",
@@ -695,9 +710,15 @@ def _build_parser() -> argparse.ArgumentParser:
     )
 
     ins.add_argument(
+        "--doctor",
+        action="store_true",
+        help="compare recorded environment against the current machine (executes nothing)",
+    )
+
+    ins.add_argument(
         "--json",
         action="store_true",
-        help="with --audit: output the audit result as JSON",
+        help="with --audit or --doctor: output the result as JSON",
     )
 
     return parser
@@ -886,7 +907,6 @@ def _run_check_policy(args: argparse.Namespace) -> int:
 
 
 def _run_list(args: argparse.Namespace) -> int:
-
     output_format = _report_format(args)
 
     entries = list_manifests(args.directory, recursive=args.recursive, check=args.check)
@@ -894,10 +914,13 @@ def _run_list(args: argparse.Namespace) -> int:
     if output_format == "junit":
         print(list_junit(entries), end="")
 
+    elif output_format == "html":
+        print(format_html(entries, args.check, merkle=args.merkle), end="")
+
     else:
         printer = {"json": format_json, "markdown": format_markdown}.get(output_format, format_text)
 
-        print(printer(entries, args.check))
+        print(printer(entries, args.check, merkle=args.merkle))
 
     if not args.check:
         return EXIT_OK
@@ -1009,14 +1032,23 @@ def _run_pipeline(args: argparse.Namespace) -> int:
 
 
 def _run_inspect(args: argparse.Namespace) -> int:
-    if args.json and not args.audit:
-        raise UsageError("--json on 'inspect' requires --audit")
+    if args.audit and args.doctor:
+        raise UsageError("--audit and --doctor cannot be combined")
+    if args.json and not (args.audit or args.doctor):
+        raise UsageError("--json on 'inspect' requires --audit or --doctor")
     if args.audit:
         result = audit_manifest(args.manifest)
         if args.json:
             print(json.dumps(result, indent=2))
         else:
             print(format_audit(result))
+        return EXIT_OK
+    if args.doctor:
+        result = doctor_manifest(args.manifest)
+        if args.json:
+            print(json.dumps(result, indent=2))
+        else:
+            print(format_doctor(result))
         return EXIT_OK
     print(inspect_file(args.manifest))
     return EXIT_OK
@@ -1292,6 +1324,9 @@ def _run_diff(args: argparse.Namespace) -> int:
 
     elif output_format == "markdown":
         print(report.to_markdown())
+
+    elif output_format == "html":
+        print(report.to_html(), end="")
 
     elif getattr(args, "quiet", False):
         print("RESULT: IDENTICAL" if report.identical else "RESULT: DIFFERENT")

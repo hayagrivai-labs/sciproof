@@ -173,7 +173,7 @@ case $state in
                     :old:_files
                     :new:_files
                     '--json[same as --format json]'
-                    '--format=[format]:format:(text json markdown)'
+                    '--format=[format]:format:(text json markdown html)'
                     '-q[minimal terminal output\: suppress banners and decorative headers]'
                     '--quiet[minimal terminal output\: suppress banners and decorative headers]'
                 )
@@ -186,8 +186,9 @@ case $state in
                     '-r[also look in subdirectories]'
                     '--recursive[also look in subdirectories]'
                     '--check[verify every manifest]'
+                    '--merkle[compute SHA-256 Merkle root over all valid manifests]'
                     '--json[same as --format json]'
-                    '--format=[format]:format:(text json markdown junit)'
+                    '--format=[format]:format:(text json markdown junit html)'
                 )
                 ;;
             export)
@@ -224,7 +225,8 @@ case $state in
                     '-h[show this help message and exit]'
                     '--help[show this help message and exit]'
                     '--audit[compute Reproducibility Readiness Audit score]'
-                    '--json[output audit result as JSON]'
+                    '--doctor[compare recorded environment against current machine]'
+                    '--json[output audit or doctor result as JSON]'
                     :manifest:_files
                 )
                 ;;

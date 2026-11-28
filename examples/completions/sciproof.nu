@@ -53,7 +53,7 @@ const options = {
         "-h", "--help", "--json", "--format", "-q", "--quiet"
     ],
     list: [
-        "-h", "--help", "-r", "--recursive", "--check", "--json", "--format"
+        "-h", "--help", "-r", "--recursive", "--check", "--merkle", "--json", "--format"
     ],
     export: [
         "-h", "--help", "--format", "--value", "-o", "--output"
@@ -65,7 +65,7 @@ const options = {
         "-h", "--help"
     ],
     inspect: [
-        "-h", "--help", "--audit", "--json"
+        "-h", "--help", "--audit", "--doctor", "--json"
     ]
 }
 
@@ -77,10 +77,10 @@ const choices = {
         format: ["text", "json"]
     },
     diff: {
-        format: ["text", "json", "markdown"]
+        format: ["text", "json", "markdown", "html"]
     },
     list: {
-        format: ["text", "json", "markdown", "junit"]
+        format: ["text", "json", "markdown", "junit", "html"]
     },
     export: {
         format: ["in-toto", "dsse", "openlineage", "latex", "typst", "ro-crate", "attestation-card", "zenodo", "bundle", "requirements", "dockerfile", "cff"]
@@ -241,6 +241,7 @@ export extern "sciproof list" [
     --help(-h) # Show help
     --recursive(-r) # Search subdirectories recursively
     --check # Verify integrity of every manifest
+    --merkle # Compute SHA-256 Merkle root over all valid manifests
     --json # Output as JSON
     --format: string@"nu-complete sciproof list-format" # Output format
 ]
@@ -270,5 +271,6 @@ export extern "sciproof inspect" [
     manifest: path # Path to manifest or bundle
     --help(-h) # Show help
     --audit # Compute Reproducibility Readiness Audit score
-    --json # Output audit result as JSON
+    --doctor # Compare recorded environment against current machine
+    --json # Output audit or doctor result as JSON
 ]

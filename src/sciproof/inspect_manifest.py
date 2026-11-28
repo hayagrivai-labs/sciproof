@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import importlib.metadata
+import platform
 import tempfile
 import zipfile
 from pathlib import Path
 from typing import Any
 
 from sciproof.claims import claim_text
+from sciproof.environment import normalize_package_name
 from sciproof.errors import ManifestError
 from sciproof.manifest import load_manifest
 from sciproof.textutil import safe_text
@@ -327,4 +330,137 @@ def format_audit(audit: dict[str, Any]) -> str:
         lines += ["", "Actionable Recommendations:"]
         for rec in audit["recommendations"]:
             lines.append(f"  - {rec}")
+    return "\n".join(lines)
+
+
+def _installed_packages() -> dict[str, str]:
+    pkgs: dict[str, str] = {}
+    for dist in importlib.metadata.distributions():
+        name = dist.metadata.get("Name")
+        if name and dist.version:
+            pkgs[normalize_package_name(name)] = dist.version
+    return pkgs
+
+
+def doctor_manifest(path: Path | str) -> dict[str, Any]:
+    """Compare a manifest's recorded environment against the live machine without running code."""
+    manifest_path = Path(path).resolve()
+    missing_inputs: list[str] = []
+
+    if zipfile.is_zipfile(manifest_path):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp = Path(tmpdir)
+            with zipfile.ZipFile(manifest_path, "r") as zf:
+                zf.extractall(tmp)
+            candidates = list(tmp.glob("*.sciproof.json"))
+            if not candidates and (tmp / "manifest.json").is_file():
+                candidates = [tmp / "manifest.json"]
+            if not candidates:
+                raise ManifestError(f"no manifest found inside bundle: {manifest_path}")
+            manifest = load_manifest(candidates[0])
+            for inp in manifest.get("inputs", []):
+                if not (tmp / inp["path"]).exists():
+                    missing_inputs.append(inp["path"])
+    else:
+        manifest = load_manifest(manifest_path)
+        base = manifest_path.parent
+        for inp in manifest.get("inputs", []):
+            if not (base / inp["path"]).exists():
+                missing_inputs.append(inp["path"])
+
+    env = manifest["environment"]
+    rec_py = env["python"].get("version", "")
+    cur_py = platform.python_version()
+    rec_minor = ".".join(rec_py.split(".")[:2])
+    cur_minor = ".".join(cur_py.split(".")[:2])
+    if rec_py == cur_py:
+        py_status = "exact"
+    elif rec_minor == cur_minor:
+        py_status = "minor_match"
+    else:
+        py_status = "drift"
+
+    rec_os = env["platform"].get("system", "")
+    cur_os = platform.system()
+    rec_arch = env["platform"].get("machine", "")
+    cur_arch = platform.machine()
+    platform_match = (rec_os == cur_os) and (not rec_arch or rec_arch == cur_arch)
+
+    installed = _installed_packages()
+    matched = 0
+    mismatched: list[dict[str, str]] = []
+    missing_pkgs: list[dict[str, str]] = []
+
+    for dep in manifest.get("dependencies", []):
+        norm = normalize_package_name(dep["name"])
+        rec_ver = dep["version"]
+        cur_ver = installed.get(norm)
+        if cur_ver is None:
+            missing_pkgs.append({"name": dep["name"], "recorded": rec_ver})
+        elif cur_ver != rec_ver:
+            mismatched.append({"name": dep["name"], "recorded": rec_ver, "installed": cur_ver})
+        else:
+            matched += 1
+
+    if missing_inputs or missing_pkgs:
+        status = "BLOCKED"
+    elif py_status == "drift" or not platform_match or mismatched:
+        status = "COMPATIBLE_WITH_DRIFT"
+    else:
+        status = "READY"
+
+    fix_specs = [f"{p['name']}=={p['recorded']}" for p in (*missing_pkgs, *mismatched)]
+    fix_command = f"pip install {' '.join(fix_specs)}" if fix_specs else None
+
+    return {
+        "name": manifest["name"],
+        "manifest": manifest_path.name,
+        "status": status,
+        "python": {"recorded": rec_py, "current": cur_py, "status": py_status},
+        "platform": {
+            "recorded": f"{rec_os} {rec_arch}".strip(),
+            "current": f"{cur_os} {cur_arch}".strip(),
+            "match": platform_match,
+        },
+        "packages": {
+            "total": len(manifest.get("dependencies", [])),
+            "matched": matched,
+            "missing": missing_pkgs,
+            "mismatched": mismatched,
+        },
+        "missing_inputs": missing_inputs,
+        "fix_command": fix_command,
+    }
+
+
+def format_doctor(report: dict[str, Any]) -> str:
+    """Format a live environment compatibility preflight report as terminal text."""
+    py = report["python"]
+    plat = report["platform"]
+    pkgs = report["packages"]
+    lines = [
+        f"SciProof Environment Doctor: {safe_text(report['name'])}",
+        f"  Preflight Status: {report['status']}",
+        "",
+        "Runtime Comparison (recorded -> current machine):",
+        f"  Python:   {py['recorded']} -> {py['current']} ({py['status']})",
+        f"  Platform: {plat['recorded']} -> {plat['current']} "
+        f"({'match' if plat['match'] else 'drift'})",
+        f"  Packages: {pkgs['matched']}/{pkgs['total']} exact match, "
+        f"{len(pkgs['mismatched'])} version drift, {len(pkgs['missing'])} missing",
+    ]
+    if report["missing_inputs"]:
+        lines += ["", "Missing Declared Inputs:"]
+        for item in report["missing_inputs"]:
+            lines.append(f"  - {safe_text(item)}")
+    if pkgs["missing"]:
+        lines += ["", "Missing Packages:"]
+        for p in pkgs["missing"][:15]:
+            lines.append(f"  - {p['name']}=={p['recorded']}")
+    if pkgs["mismatched"]:
+        lines += ["", "Package Version Drift:"]
+        for p in pkgs["mismatched"][:15]:
+            lines.append(f"  ~ {p['name']}: recorded {p['recorded']} != installed {p['installed']}")
+    if report["fix_command"]:
+        lines += ["", "Suggested Fix:", f"  {report['fix_command']}"]
     return "\n".join(lines)

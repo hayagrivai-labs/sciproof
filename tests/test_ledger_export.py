@@ -494,3 +494,86 @@ def test_inspect_reproducibility_audit_text_and_json(project, capsys, tmp_path):
 
     # --json without --audit fails cleanly
     assert cli.main(["inspect", "exp.sciproof.json", "--json"]) == cli.EXIT_ERROR
+
+
+def test_list_html_dashboard_and_merkle_root(project, capsys):
+    project.capture(name="run_a", note="baseline <script>alert(1)</script>")
+    project.capture(name="run_b")
+
+    # Text with --merkle
+    assert cli.main(["list", str(project.root), "--merkle"]) == cli.EXIT_OK
+    txt = capsys.readouterr().out
+    assert "merkle root:" in txt
+
+    # JSON with --merkle
+    assert cli.main(["list", str(project.root), "--check", "--merkle", "--json"]) == cli.EXIT_OK
+    jdata = json.loads(capsys.readouterr().out)
+    assert len(jdata["merkle_root"]) == 64
+    assert all(len(m["manifest_sha256"]) == 64 for m in jdata["manifests"])
+
+    # HTML dashboard with --check and --merkle (verifies XSS escaping too)
+    assert (
+        cli.main(["list", str(project.root), "--check", "--merkle", "--format", "html"])
+        == cli.EXIT_OK
+    )
+    html_out = capsys.readouterr().out
+    assert "<!DOCTYPE html>" in html_out
+    assert "SciProof Experiment Ledger" in html_out
+    assert jdata["merkle_root"] in html_out
+    assert "&lt;script&gt;" in html_out
+    assert "<script>alert(1)</script>" not in html_out
+
+
+def test_diff_html_format(project, capsys):
+    project.capture(name="old")
+    project.capture(name="new", note="changed note")
+
+    # Identical diff in HTML
+    assert cli.main(["diff", "old.sciproof.json", "old.sciproof.json", "--format", "html"]) == 0
+    same_html = capsys.readouterr().out
+    assert "IDENTICAL" in same_html
+    assert "<!DOCTYPE html>" in same_html
+
+    # Different diff in HTML
+    assert cli.main(["diff", "old.sciproof.json", "new.sciproof.json", "--format", "html"]) == 1
+    diff_html = capsys.readouterr().out
+    assert "DIFFERENT" in diff_html
+    assert "changed note" in diff_html
+
+
+def test_inspect_doctor_ready_drift_blocked_and_bundle(project, capsys, tmp_path):
+    project.capture()
+
+    # On the same machine right after capture -> READY
+    assert cli.main(["inspect", "exp.sciproof.json", "--doctor"]) == cli.EXIT_OK
+    doc_txt = capsys.readouterr().out
+    assert "SciProof Environment Doctor: exp" in doc_txt
+    assert "Preflight Status: READY" in doc_txt
+
+    # JSON output
+    assert cli.main(["inspect", "exp.sciproof.json", "--doctor", "--json"]) == cli.EXIT_OK
+    doc_json = json.loads(capsys.readouterr().out)
+    assert doc_json["status"] == "READY"
+    assert doc_json["python"]["status"] == "exact"
+
+    # Bundle ZIP doctor works cleanly
+    bundle_zip = tmp_path / "exp.bundle.zip"
+    assert (
+        cli.main(["export", "exp.sciproof.json", "--format", "bundle", "-o", str(bundle_zip)])
+        == cli.EXIT_OK
+    )
+    capsys.readouterr()
+    assert cli.main(["inspect", str(bundle_zip), "--doctor", "--json"]) == cli.EXIT_OK
+    assert json.loads(capsys.readouterr().out)["status"] == "READY"
+
+    # Mutate recorded dependencies to simulate missing package -> BLOCKED with pip install fix
+    raw = json.loads(project.manifest.read_text(encoding="utf-8"))
+    raw["dependencies"].append({"name": "nonexistent-pkg-xyz", "version": "9.9.9"})
+    project.manifest.write_text(json.dumps(raw, indent=2), encoding="utf-8")
+    assert cli.main(["inspect", "exp.sciproof.json", "--doctor", "--json"]) == cli.EXIT_OK
+    blocked = json.loads(capsys.readouterr().out)
+    assert blocked["status"] == "BLOCKED"
+    assert "pip install nonexistent-pkg-xyz==9.9.9" in blocked["fix_command"]
+
+    # --audit and --doctor cannot be combined
+    assert cli.main(["inspect", "exp.sciproof.json", "--audit", "--doctor"]) == cli.EXIT_ERROR
