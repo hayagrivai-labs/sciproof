@@ -182,3 +182,11 @@ the normal file-name completion. Load it in the current session, or add the same
 
 Windows PowerShell 5.1 does not call completers for a bare `-` or `--`, so type the first letter
 of the option (for example `--f`, then Tab).
+
+### Elvish
+
+Elvish shell has a standalone completion script that completes all subcommands, options and fixed choices like `--format`, falling back to file-name completion for paths. Load it in the current session or add it to `rc.elv`:
+
+```elvish
+eval (slurp < examples/completions/sciproof.elv)
+```
