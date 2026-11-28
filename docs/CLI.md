@@ -215,3 +215,11 @@ configuration directory's `completions/` folder). It completes the current subco
 options, fixed choices such as `--format`, and file/directory arguments. After `capture`,
 `record`, or `suggest-inputs` options, it delegates completion of the recorded command to Fish,
 including after `--`; completion does not run the experiment or write evidence.
+
+### Elvish
+
+Elvish shell has a standalone completion script that completes all subcommands, options and fixed choices like `--format`, falling back to file-name completion for paths. Load it in the current session or add it to `rc.elv`:
+
+```elvish
+eval (slurp < examples/completions/sciproof.elv)
+```

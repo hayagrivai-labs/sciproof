@@ -6,6 +6,8 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+* **Native Elvish Tab Completion:** `examples/completions/sciproof.elv` registers a standalone argument completer for the Elvish shell covering all 14 subcommands, options, and fixed `--format` choices (#325).
+
 ## [0.7.0] - 2026-11-22
 
 * **Native PowerShell Tab Completion:** `examples/completions/sciproof.ps1` registers a zero-dependency argument completer for PowerShell 5.1 and PowerShell 7+ covering all 14 subcommands, options, and fixed `--format` choices (#323, #334).
