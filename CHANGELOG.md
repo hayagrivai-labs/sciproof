@@ -6,7 +6,21 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
-* **Native Elvish Tab Completion:** `examples/completions/sciproof.elv` registers a standalone argument completer for the Elvish shell covering all 14 subcommands, options, and fixed `--format` choices (#325).
+## [0.8.0] - 2026-11-29
+
+* **Zero-Dependency SciProof MCP Server (`sciproof mcp`):** Built-in Model Context Protocol JSON-RPC 2.0 stdio server exposing 7 strictly read-only verification tools (`sciproof_verify`, `sciproof_inspect`, `sciproof_audit`, `sciproof_doctor`, `sciproof_diff`, `sciproof_list`, `sciproof_check_paper`) so AI coding and research agents (Claude Desktop, Cursor, Antigravity, VS Code Copilot) can verify benchmark numbers instead of hallucinating them.
+* **Paper-to-Proof Linter (`sciproof check-paper`):** Scans LaTeX (`.tex`), Markdown (`.md`), and Typst (`.typ`) manuscripts for SciProof annotations (`% sciproof:`, `<!-- sciproof: -->`, `// sciproof:`, `\sciproof{...}{...}{...}`, including percentage scaling) and verifies every printed number against cryptographically verified manifest outputs.
+* **Zero-Install Browser Verifier Playground (`/verify/`):** 100% client-side Astro playground using Web Crypto API (`SHA-256`) to drag-and-drop `.sciproof.json` manifests and artifacts, inspect 0–100 Reproducibility Readiness Audit scores, and copy attestation cards with zero uploads.
+* **Portable Offline Evidence Bundles (`export --format bundle`):** Packages manifest, inputs, outputs, numeric snapshots, and `.sig` signatures into a deterministic self-contained `.bundle.zip` archive that `sciproof verify` and `sciproof inspect` verify directly without manual extraction.
+* **Cryptographic SHA-256 Merkle Tree Ledger (`sciproof list --merkle`):** Domain-separated binary Merkle tree (`sciproof.merkle`) computing deterministic Merkle roots and $O(\log N)$ inclusion proofs over entire experiment directories.
+* **Interactive HTML Ledger Dashboard & Diff Report:** Self-contained, zero-dependency offline HTML dashboards for `sciproof list --format html` (with KPI cards, live search, filter pills, and Merkle root) and `sciproof diff --format html`.
+* **Reproducibility Readiness Audit & Live Environment Doctor (`inspect --audit`, `inspect --doctor`):** Transparent 0–100 Gold/Silver/Bronze readiness audit with actionable recommendations, plus zero-execution live machine preflight checking Python/OS/installed-package drift with auto-generated `pip install` fix commands.
+* **Pipeline DAG Visualizer & CI Formats (`sciproof pipeline graph`):** Render multi-step pipelines with verified artifact handoffs as Mermaid flowcharts (`--format mermaid`) or Graphviz DOT (`--format dot`), plus `--format json` and `--format markdown` for `pipeline verify`.
+* **Publication, Archiving & Environment Exporters:** Added `export --format model-card` (HuggingFace YAML `model-index`), `attestation-card` (publication Markdown card), `zenodo` (Zenodo Deposition API JSON), `cff` (`CITATION.cff` v1.2.0), `dockerfile` (reproducible `Dockerfile`), and `requirements` (pinned `requirements.txt`).
+* **10-Second Setup Wizard (`sciproof init`) & PR Auto-Comment Bot (`action.yml`):** Auto-detects project stack to scaffold `sciproof.policy.toml` and `.github/workflows/sciproof.yml`, and upgrades `action.yml` with sticky PR comments, audit scores, and Mermaid pipeline DAGs.
+* **Jupyter `%%sciproof` Magic Overhaul (#313):** Persists cell code to `<name>.cell.py`, registers it as an input, parses full capture CLI flags, and enables real `verify --rerun` verification.
+* **Native Shell Tab Completions (6 Shells):** Added standalone Zsh (`_sciproof`), Fish (`sciproof.fish`), Elvish (`sciproof.elv`, #325), and Nushell (`sciproof.nu`, #324) completions alongside Bash and PowerShell, all continuously tested against the CLI parser.
+* **Pipeline Validation Hardening (#276):** Rejects self-dependencies and forward references / cycles in `pipeline.toml` with clear usage errors.
 
 ## [0.7.0] - 2026-11-22
 

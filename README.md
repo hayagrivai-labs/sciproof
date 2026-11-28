@@ -15,7 +15,9 @@ Record a computational experiment once, then let anyone **check the evidence**: 
 unchanged, and does re-running the command give the recorded results, exactly or within a
 tolerance you declared?
 
-> **Status: 0.7.0.** Small, local-first, offline, zero runtime dependencies. Listed in [Awesome Reproducible Research](https://github.com/leipzig/awesome-reproducible-research#development-resources).
+> **Status: 0.8.0.** Small, local-first, offline, zero runtime dependencies. Listed in [Awesome Reproducible Research](https://github.com/leipzig/awesome-reproducible-research#development-resources).
+> 🌐 **Try it with zero install:** [Browser Evidence Verifier Playground](https://hayagrivai-labs.github.io/sciproof/verify/) (100% client-side Web Crypto SHA-256).
+> 🤖 **Connect AI Agents (MCP):** Run `sciproof mcp` to stop Claude, Cursor, and coding agents from hallucinating benchmark numbers.
 > See [For Researchers](https://github.com/hayagrivai-labs/sciproof/blob/main/docs/RESEARCH.md) for paper reproducibility, artifact evaluation, and LaTeX integration.
 > ⭐ **Contributors welcome!** Pick an open [good first issue](https://github.com/hayagrivai-labs/sciproof/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) (comment `/take` to claim instantly), and consider dropping a **Star** on the repository to help other researchers and developers discover SciProof!
 
@@ -248,9 +250,14 @@ sciproof suggest-inputs [--input P]... [--output P]... -- COMMAND [ARGS...]
 * `update` captures the recorded experiment again with the declarations already in the manifest
   and shows what changed; it executes the recorded command, so it asks for confirmation
   ([details](https://github.com/hayagrivai-labs/sciproof/blob/main/docs/UPDATE.md)).
-* In CI: `--format junit` for test viewers, and a GitHub Action (`uses: hayagrivai-labs/sciproof@v0.7.0`)
-  that verifies a manifest and writes the report to the job summary
+* In CI: `--format junit` for test viewers, and a GitHub Action (`uses: hayagrivai-labs/sciproof@v0.8.0`)
+  that verifies a manifest, posts sticky PR comments (`comment-pr: true`), reports 0–100 audit scores (`audit: true`), and renders Mermaid pipeline DAGs
   ([details](https://github.com/hayagrivai-labs/sciproof/blob/main/docs/CI.md)).
+* Paper-to-Proof Linter (`sciproof check-paper paper.tex baseline.sciproof.json`): verifies numbers cited in LaTeX, Markdown, or Typst papers against verified outputs.
+* Reproducibility Audit & Live Machine Doctor: `sciproof inspect <manifest> --audit` (0–100 readiness score) and `--doctor` (live Python/OS/package drift check with `pip install` fix).
+* Portable Evidence Bundles & Exporters: `sciproof export <manifest> --format bundle` (`.bundle.zip`), `model-card` (HuggingFace), `attestation-card`, `zenodo`, `cff`, `dockerfile`, `requirements`, `latex`, `typst`, `ro-crate`, `in-toto`, `dsse`, `openlineage`.
+* Interactive Dashboards & Merkle Ledger: `sciproof list -r --check --merkle --format html > dashboard.html` and `sciproof diff old.json new.json --format html > diff.html`.
+* 10-Second Setup & AI Agents: `sciproof init` scaffolds policy + CI workflow; `sciproof mcp` runs the read-only Model Context Protocol server over stdio.
 * `--clean-env` gives a rerun only a minimal environment (`PATH`, temp directories and the
   numerics-related variables SciProof records) instead of all of yours, so a manifest from
   someone else cannot read your credentials from it. `--pass-env NAME` adds a variable. It
@@ -274,10 +281,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: hayagrivai-labs/sciproof@v0.7.0
+      - uses: hayagrivai-labs/sciproof@v0.8.0
         with:
           manifest: results/baseline.sciproof.json
           policy: sciproof.policy.toml      # optional: rules the evidence must meet
+          audit: "true"                     # optional: 0-100 reproducibility readiness score
+          comment-pr: "true"                # optional: sticky PR verification comment
 ```
 
 By default nothing from the manifest is executed. `rerun: true` re-executes the recorded command,
