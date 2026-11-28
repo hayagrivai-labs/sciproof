@@ -359,3 +359,74 @@ def test_cli_export_to_stdout_and_to_a_file(project, capsys, tmp_path):
     assert b"\r\n" not in target.read_bytes()  # LF on every system
     assert json.loads(target.read_text())["subject"]
     assert cli.main(["export", "missing.sciproof.json"]) == cli.EXIT_ERROR
+
+
+def test_export_attestation_card(project, capsys):
+    from sciproof.export import to_attestation_card
+
+    project.capture(claims=[("out/result.json", "$.value >= 1")])
+    card = to_attestation_card(project.manifest)
+    assert "# Scientific Attestation Card: exp" in card
+    assert "## 1. Execution Command" in card
+    assert "## 2. Environment & Hardware Provenance" in card
+    assert "## 3. Input Materials (Chain of Custody)" in card
+    assert "## 4. Output Artifacts & Verification Constraints" in card
+    assert "## 5. Verified Scientific Claims" in card
+    assert "## 6. Attestation Statement" in card
+
+    assert cli.main(["export", "exp.sciproof.json", "--format", "attestation-card"]) == cli.EXIT_OK
+    out = capsys.readouterr().out
+    assert "# Scientific Attestation Card: exp" in out
+
+
+def test_export_zenodo(project, capsys):
+    from sciproof.export import to_zenodo
+
+    project.capture()
+    zenodo_dict = to_zenodo(project.manifest)
+    assert "metadata" in zenodo_dict
+    meta = zenodo_dict["metadata"]
+    assert meta["upload_type"] == "dataset"
+    assert "Computational Evidence Manifest: exp" in meta["title"]
+    assert meta["license"] == "CC-BY-4.0"
+    assert "sciproof" in meta["keywords"]
+
+    assert cli.main(["export", "exp.sciproof.json", "--format", "zenodo"]) == cli.EXIT_OK
+    data = json.loads(capsys.readouterr().out)
+    assert data["metadata"]["upload_type"] == "dataset"
+
+
+def test_export_bundle_and_verify(project, capsys, tmp_path):
+    import zipfile
+
+    project.capture()
+    bundle_zip = tmp_path / "exp.bundle.zip"
+    assert (
+        cli.main(["export", "exp.sciproof.json", "--format", "bundle", "-o", str(bundle_zip)])
+        == cli.EXIT_OK
+    )
+    assert f"Wrote {bundle_zip}" in capsys.readouterr().out
+    assert bundle_zip.is_file()
+
+    with zipfile.ZipFile(bundle_zip, "r") as zf:
+        namelist = zf.namelist()
+        assert "manifest.json" in namelist
+        assert "exp.sciproof.json" in namelist
+        assert "README.md" in namelist
+        assert "data.json" in namelist
+        assert "out/exact.txt" in namelist
+
+    # Test inspect bundle
+    assert cli.main(["inspect", str(bundle_zip)]) == cli.EXIT_OK
+    inspect_out = capsys.readouterr().out
+    assert "SciProof manifest: exp" in inspect_out
+
+    # Test verify bundle without rerun
+    assert cli.main(["verify", str(bundle_zip)]) == cli.EXIT_OK
+    verify_out = capsys.readouterr().out
+    assert "RESULT: PASS" in verify_out
+
+    # Test verify bundle with rerun
+    assert cli.main(["verify", str(bundle_zip), "--rerun", "--yes"]) == cli.EXIT_OK
+    rerun_out = capsys.readouterr().out
+    assert "RESULT: PASS" in rerun_out

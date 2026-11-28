@@ -215,7 +215,7 @@ complete -c sciproof -n '__fish_sciproof_using_command list' -l json -d 'same as
 complete -c sciproof -n '__fish_sciproof_using_command list' -l format -d format -x -a 'text json markdown junit'
 complete -c sciproof -n '__fish_sciproof_positional list 0' -a '(__fish_complete_directories)'
 complete -c sciproof -n '__fish_sciproof_using_command export' -s h -l help -d 'show this help message and exit'
-complete -c sciproof -n '__fish_sciproof_using_command export' -l format -d 'in-toto: an unsigned Statement v1 with hashes' -x -a 'in-toto dsse openlineage latex typst ro-crate'
+complete -c sciproof -n '__fish_sciproof_using_command export' -l format -d 'in-toto: an unsigned Statement v1 with hashes' -x -a 'in-toto dsse openlineage latex typst ro-crate attestation-card zenodo bundle'
 complete -c sciproof -n '__fish_sciproof_using_command export' -l value -d value -x
 complete -c sciproof -n '__fish_sciproof_using_command export' -s o -l output -d 'write here' -r -F
 complete -c sciproof -n '__fish_sciproof_positional export 0' -F

@@ -87,7 +87,7 @@ $script:SciproofChoices = @{
     'calibrate' = @{ '--format' = @('text', 'json') }
     'diff'      = @{ '--format' = @('text', 'json', 'markdown') }
     'list'      = @{ '--format' = @('text', 'json', 'markdown', 'junit') }
-    'export'    = @{ '--format' = @('in-toto', 'dsse', 'openlineage', 'latex', 'typst', 'ro-crate') }
+    'export'    = @{ '--format' = @('in-toto', 'dsse', 'openlineage', 'latex', 'typst', 'ro-crate', 'attestation-card', 'zenodo', 'bundle') }
 }
 
 # Fixed first positional argument of a subcommand.

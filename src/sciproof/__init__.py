@@ -24,10 +24,13 @@ from sciproof.errors import (  # noqa: E402
     SciProofError,
     UsageError,
 )
+from sciproof.export import export_bundle  # noqa: E402
+from sciproof.export import to_attestation_card as export_attestation_card  # noqa: E402
 from sciproof.export import to_dsse as export_dsse  # noqa: E402
 from sciproof.export import to_in_toto as export_in_toto  # noqa: E402
 from sciproof.export import to_openlineage as export_openlineage  # noqa: E402
 from sciproof.export import to_ro_crate as export_ro_crate  # noqa: E402
+from sciproof.export import to_zenodo as export_zenodo  # noqa: E402
 from sciproof.ledger import list_manifests  # noqa: E402
 from sciproof.manifest import load_manifest  # noqa: E402
 from sciproof.pipeline import verify_pipeline  # noqa: E402
@@ -55,11 +58,14 @@ __all__ = [
     "__version__",
     "capture_experiment",
     "diff_manifests",
+    "export_attestation_card",
+    "export_bundle",
     "export_dsse",
     "export_in_toto",
     "export_openlineage",
     "export_ro_crate",
     "export_typst",
+    "export_zenodo",
     "list_manifests",
     "load_manifest",
     "report_to_dict",

@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import tempfile
+import zipfile
 from pathlib import Path
 from typing import Any
 
 from sciproof.claims import claim_text
+from sciproof.errors import ManifestError
 from sciproof.manifest import load_manifest
 from sciproof.textutil import safe_text
 
@@ -127,4 +130,16 @@ def describe(manifest: dict[str, Any]) -> str:
 
 
 def inspect_file(path: Path) -> str:
+    path = Path(path).resolve()
+    if zipfile.is_zipfile(path):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp = Path(tmpdir)
+            with zipfile.ZipFile(path, "r") as zf:
+                zf.extractall(tmp)
+            candidates = list(tmp.glob("*.sciproof.json"))
+            if not candidates and (tmp / "manifest.json").is_file():
+                candidates = [tmp / "manifest.json"]
+            if not candidates:
+                raise ManifestError(f"no manifest found inside bundle: {path}")
+            return describe(load_manifest(candidates[0]))
     return describe(load_manifest(path))

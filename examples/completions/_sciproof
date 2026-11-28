@@ -195,7 +195,7 @@ case $state in
                     '-h[show this help message and exit]'
                     '--help[show this help message and exit]'
                     :manifest:_files
-                    '--format=[in-toto\: an unsigned Statement v1 with hashes]:format:(in-toto dsse openlineage latex typst ro-crate)'
+                    '--format=[in-toto\: an unsigned Statement v1 with hashes]:format:(in-toto dsse openlineage latex typst ro-crate attestation-card zenodo bundle)'
                     '*--value=[value]:NAME::OUTPUT:_files:LOCATION:'
                     '-o+[write here]:FILE:_files'
                     '--output=[write here]:FILE:_files'

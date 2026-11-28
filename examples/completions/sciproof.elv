@@ -85,7 +85,7 @@ var choices = [
         &--format=[text json markdown junit]
     ]
     &export=[
-        &--format=[in-toto dsse openlineage latex typst ro-crate]
+        &--format=[in-toto dsse openlineage latex typst ro-crate attestation-card zenodo bundle]
     ]
 ]
 

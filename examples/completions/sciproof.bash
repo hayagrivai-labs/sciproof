@@ -72,7 +72,7 @@ _sciproof_choices() {
         calibrate:--format) echo "text json" ;;
         diff:--format) echo "text json markdown" ;;
         list:--format) echo "text json markdown junit" ;;
-        export:--format) echo "in-toto dsse openlineage latex typst ro-crate" ;;
+        export:--format) echo "in-toto dsse openlineage latex typst ro-crate attestation-card zenodo bundle" ;;
     esac
 }
 

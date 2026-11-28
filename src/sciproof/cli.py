@@ -30,7 +30,15 @@ from sciproof.calibrate import calibrate
 from sciproof.capture import DEFAULT_ATOL, DEFAULT_MAX_LOG_BYTES, DEFAULT_RTOL, capture
 from sciproof.diffmanifests import diff_manifests, format_diff_json
 from sciproof.errors import CommandFailed, ConfirmationRequired, SciProofError, UsageError
-from sciproof.export import format_dsse, format_in_toto, format_openlineage, format_ro_crate
+from sciproof.export import (
+    export_bundle,
+    format_dsse,
+    format_in_toto,
+    format_openlineage,
+    format_ro_crate,
+    format_zenodo,
+    to_attestation_card,
+)
 from sciproof.html_report import format_report_html
 from sciproof.inspect_manifest import inspect_file
 from sciproof.junit import list_junit, report_junit
@@ -594,12 +602,24 @@ def _build_parser() -> argparse.ArgumentParser:
 
     exp.add_argument(
         "--format",
-        choices=("in-toto", "dsse", "openlineage", "latex", "typst", "ro-crate"),
+        choices=(
+            "in-toto",
+            "dsse",
+            "openlineage",
+            "latex",
+            "typst",
+            "ro-crate",
+            "attestation-card",
+            "zenodo",
+            "bundle",
+        ),
         default="in-toto",
         help="in-toto: an unsigned Statement v1 with hashes; dsse: in-toto Statement wrapped "
         "in a DSSE envelope ready for signing (Cosign/Sigstore); openlineage: START and "
         "COMPLETE/FAIL run events; latex: LaTeX macros; typst: Typst variables (#let); "
-        "ro-crate: RO-Crate metadata JSON-LD",
+        "ro-crate: RO-Crate metadata JSON-LD; attestation-card: publication-ready Markdown card; "
+        "zenodo: Zenodo deposition metadata JSON; "
+        "bundle: self-contained ZIP archive with manifest and artifacts",
     )
 
     exp.add_argument(
@@ -869,9 +889,13 @@ def _write_user_file(path: Path, text: str) -> None:
 
 
 def _run_export(args: argparse.Namespace) -> int:
-
     if args.value and args.format not in ("latex", "typst"):
         raise UsageError("--value is only used with --format latex or --format typst")
+
+    if args.format == "bundle":
+        out = export_bundle(args.manifest, args.output)
+        print(f"Wrote {out}")
+        return EXIT_OK
 
     if args.format == "latex":
         values = [(name, out, loc) for name, out, loc in args.value] if args.value else None
@@ -880,6 +904,12 @@ def _run_export(args: argparse.Namespace) -> int:
     elif args.format == "typst":
         values = [(name, out, loc) for name, out, loc in args.value] if args.value else None
         text = to_typst(args.manifest, values)
+
+    elif args.format == "attestation-card":
+        text = to_attestation_card(args.manifest)
+
+    elif args.format == "zenodo":
+        text = format_zenodo(args.manifest)
 
     elif args.format == "dsse":
         text = format_dsse(args.manifest)

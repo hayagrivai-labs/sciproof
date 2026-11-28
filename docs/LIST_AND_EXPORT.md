@@ -181,6 +181,38 @@ In the paper: `\input{numbers.tex}` and then `accuracy \accuracy{}`.
   and the macro does not carry the manifest with it: commit `numbers.tex` and the manifest
   together, and run `sciproof verify` in the same CI job that builds the paper.
 
+## Scientific Attestation Card
+
+```bash
+sciproof export baseline.sciproof.json --format attestation-card -o ATTESTATION.md
+```
+
+Generates a publication-ready Markdown Attestation Card containing execution commands, complete hardware/OS specifications, dependency counts, materials chain of custody, output tolerances, verified claims, and attestation statements ready for inclusion in paper appendices or artifact evaluation packages.
+
+## Zenodo Deposition Metadata
+
+```bash
+sciproof export baseline.sciproof.json --format zenodo -o deposit.json
+```
+
+Exports metadata conforming to Zenodo's deposition API schema (`upload_type: dataset`, CC-BY-4.0 license, experiment descriptors, keywords, and related git repository identifiers), allowing seamless scientific archiving on Zenodo/CERN.
+
+## Portable Evidence Bundles
+
+```bash
+sciproof export baseline.sciproof.json --format bundle -o experiment.bundle.zip
+```
+
+Packages the manifest, declared inputs, declared outputs, numeric snapshots, and signatures into a deterministic, self-contained ZIP archive.
+
+Bundles can be verified directly without manual unpacking:
+
+```bash
+sciproof inspect experiment.bundle.zip
+sciproof verify experiment.bundle.zip
+sciproof verify --rerun --yes experiment.bundle.zip
+```
+
 ## Python
 
 ```python
@@ -193,4 +225,7 @@ dsse_env = sciproof.export_dsse("baseline.sciproof.json")  # a dict
 ro_crate = sciproof.export_ro_crate("baseline.sciproof.json")  # a dict
 events = sciproof.export_openlineage("baseline.sciproof.json")  # a list of two dicts
 typst_vars = sciproof.export_typst("baseline.sciproof.json")  # typst text
+card_md = sciproof.export_attestation_card("baseline.sciproof.json")  # markdown card
+zenodo_meta = sciproof.export_zenodo("baseline.sciproof.json")  # zenodo deposition dict
+bundle_path = sciproof.export_bundle("baseline.sciproof.json")  # returns Path to .zip
 ```
