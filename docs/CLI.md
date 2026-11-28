@@ -88,15 +88,70 @@ Verifies the integrity of every individual step's manifest and enforces cross-st
 
 ### `export`
 
-Export a manifest to other metadata specifications or typesetting variables:
+Export a manifest to other metadata specifications, publishing cards, containers, or bundles:
 
 ```bash
-sciproof export baseline.sciproof.json --format in-toto        # in-toto v1 Statement
-sciproof export baseline.sciproof.json --format dsse           # in-toto wrapped in DSSE envelope
-sciproof export baseline.sciproof.json --format ro-crate       # RO-Crate 1.1 Process Run Crate JSON-LD
-sciproof export baseline.sciproof.json --format openlineage    # OpenLineage run events
-sciproof export baseline.sciproof.json --format typst -o val.typ  # Typst #let variables
-sciproof export baseline.sciproof.json --format latex -o num.tex  # LaTeX \newcommand macros
+sciproof export baseline.sciproof.json --format in-toto          # in-toto v1 Statement
+sciproof export baseline.sciproof.json --format dsse             # in-toto wrapped in DSSE envelope
+sciproof export baseline.sciproof.json --format ro-crate         # RO-Crate 1.1 Process Run Crate JSON-LD
+sciproof export baseline.sciproof.json --format openlineage      # OpenLineage run events
+sciproof export baseline.sciproof.json --format typst -o val.typ # Typst #let variables
+sciproof export baseline.sciproof.json --format latex -o num.tex # LaTeX \newcommand macros
+sciproof export baseline.sciproof.json --format attestation-card # Publication Markdown Attestation Card
+sciproof export baseline.sciproof.json --format model-card       # HuggingFace Model Card (YAML model-index)
+sciproof export baseline.sciproof.json --format zenodo           # Zenodo Deposition API JSON
+sciproof export baseline.sciproof.json --format cff              # GitHub CITATION.cff v1.2.0
+sciproof export baseline.sciproof.json --format requirements     # Pinned requirements.txt
+sciproof export baseline.sciproof.json --format dockerfile       # Reproducible Dockerfile
+sciproof export baseline.sciproof.json --format bundle -o exp.bundle.zip # Self-contained ZIP bundle
+```
+
+### `inspect` (Audit & Live Environment Doctor)
+
+Inspect a manifest or `.bundle.zip` without executing anything:
+
+```bash
+sciproof inspect baseline.sciproof.json          # Human-readable provenance summary
+sciproof inspect baseline.sciproof.json --audit  # 0-100 Reproducibility Readiness Audit score
+sciproof inspect baseline.sciproof.json --doctor # Compare recorded env vs live machine + pip fix
+sciproof inspect exp.bundle.zip --audit --json   # Works directly on portable ZIP bundles
+```
+
+### `check-paper`
+
+Verify that numbers cited in a LaTeX (`.tex`), Markdown (`.md`), or Typst (`.typ`) manuscript match cryptographically verified outputs:
+
+```bash
+sciproof check-paper paper.tex baseline.sciproof.json
+sciproof check-paper paper.md baseline.sciproof.json --format markdown
+```
+
+### `init`
+
+Scaffold a valid `sciproof.policy.toml` and `.github/workflows/sciproof.yml` in one command:
+
+```bash
+sciproof init
+sciproof init --dry-run
+```
+
+### `mcp`
+
+Run the zero-dependency, strictly read-only Model Context Protocol (MCP) JSON-RPC 2.0 stdio server for AI coding and research agents (Claude Desktop, Cursor, Antigravity, VS Code Copilot):
+
+```bash
+sciproof mcp
+```
+
+```json
+{
+  "mcpServers": {
+    "sciproof": {
+      "command": "sciproof",
+      "args": ["mcp"]
+    }
+  }
+}
 ```
 
 

@@ -268,6 +268,32 @@ Python API: [docs/PYTHON_API.md](https://github.com/hayagrivai-labs/sciproof/blo
 
 Manifest format: [docs/MANIFEST.md](https://github.com/hayagrivai-labs/sciproof/blob/main/docs/MANIFEST.md).
 
+## AI Agents (MCP Server) & Paper-to-Proof Linting
+
+Stop AI coding agents from hallucinating benchmark numbers in your papers. Connect SciProof's
+zero-dependency, strictly read-only **Model Context Protocol (MCP)** server to Claude Desktop,
+Cursor, Antigravity, or VS Code Copilot:
+
+```json
+{
+  "mcpServers": {
+    "sciproof": {
+      "command": "sciproof",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+Lint numbers in your LaTeX, Markdown, or Typst paper before submission:
+
+```bash
+sciproof check-paper paper.tex results/baseline.sciproof.json
+```
+
+Or try SciProof right now with **zero installation** in the
+[Browser Evidence Verifier Playground](https://hayagrivai-labs.github.io/sciproof/verify/).
+
 ## GitHub Action
 
 Check your experiment evidence on every push. The action installs SciProof, verifies a manifest, writes
