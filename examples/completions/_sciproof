@@ -25,6 +25,9 @@ commands=(
     'pipeline:verify multi-step pipeline DAG and chain of custody'
     'check-policy:validate a policy file and list its rules (nothing is verified)'
     'inspect:show a readable summary; never executes anything'
+    'check-paper:verify numbers annotated in a LaTeX/Markdown/Typst paper against a manifest'
+    'init:scaffold starter sciproof.policy.toml and GitHub Actions workflow in a project'
+    'mcp:run the read-only Model Context Protocol (MCP) JSON-RPC server over stdio'
 )
 
 _arguments -C \
@@ -196,7 +199,7 @@ case $state in
                     '-h[show this help message and exit]'
                     '--help[show this help message and exit]'
                     :manifest:_files
-                    '--format=[in-toto\: an unsigned Statement v1 with hashes]:format:(in-toto dsse openlineage latex typst ro-crate attestation-card zenodo bundle requirements dockerfile cff)'
+                    '--format=[in-toto\: an unsigned Statement v1 with hashes]:format:(in-toto dsse openlineage latex typst ro-crate attestation-card zenodo bundle requirements dockerfile cff model-card)'
                     '*--value=[value]:NAME::OUTPUT:_files:LOCATION:'
                     '-o+[write here]:FILE:_files'
                     '--output=[write here]:FILE:_files'
@@ -228,6 +231,33 @@ case $state in
                     '--doctor[compare recorded environment against current machine]'
                     '--json[output audit or doctor result as JSON]'
                     :manifest:_files
+                )
+                ;;
+            check-paper)
+                args=(
+                    '-h[show this help message and exit]'
+                    '--help[show this help message and exit]'
+                    '--rtol=[relative tolerance]:rtol:'
+                    '--atol=[absolute tolerance]:atol:'
+                    '--json[same as --format json]'
+                    '--format=[format]:format:(text json markdown)'
+                    :paper:_files
+                    :manifest:_files
+                )
+                ;;
+            init)
+                args=(
+                    '-h[show this help message and exit]'
+                    '--help[show this help message and exit]'
+                    '--force[overwrite existing starter files]'
+                    '--dry-run[show what would be created]'
+                    ::directory:_directories
+                )
+                ;;
+            mcp)
+                args=(
+                    '-h[show this help message and exit]'
+                    '--help[show this help message and exit]'
                 )
                 ;;
         esac

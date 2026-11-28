@@ -11,6 +11,7 @@
 var subcommands = [
     capture verify suggest-inputs sign badge record update
     calibrate diff list export pipeline check-policy inspect
+    check-paper init mcp
 ]
 
 var global-options = [
@@ -69,6 +70,15 @@ var options = [
     &inspect=[
         -h --help --audit --doctor --json
     ]
+    &check-paper=[
+        -h --help --rtol --atol --json --format
+    ]
+    &init=[
+        -h --help --force --dry-run
+    ]
+    &mcp=[
+        -h --help
+    ]
 ]
 
 var choices = [
@@ -85,10 +95,13 @@ var choices = [
         &--format=[text json markdown junit html]
     ]
     &export=[
-        &--format=[in-toto dsse openlineage latex typst ro-crate attestation-card zenodo bundle requirements dockerfile cff]
+        &--format=[in-toto dsse openlineage latex typst ro-crate attestation-card zenodo bundle requirements dockerfile cff model-card]
     ]
     &pipeline=[
         &--format=[text json markdown mermaid dot]
+    ]
+    &check-paper=[
+        &--format=[text json markdown]
     ]
 ]
 

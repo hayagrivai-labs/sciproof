@@ -1,0 +1,423 @@
+---
+import Landing from '../layouts/Landing.astro';
+---
+
+<Landing
+  title="SciProof Online Verifier — Zero-Install Browser Playground"
+  description="Drop any .sciproof.json manifest and optional artifacts to verify SHA-256 digests, audit reproducibility readiness (0-100), and inspect provenance 100% locally in your browser."
+>
+  <section class="lp-section vp-section">
+    <div class="lp-wrap">
+      <p class="vp-eyebrow">100% Client-Side &middot; Web Crypto SHA-256 &middot; Zero Uploads</p>
+      <h1 class="vp-title">Zero-Install Evidence Verifier</h1>
+      <p class="vp-lead">
+        Drop a <code>.sciproof.json</code> manifest (and optionally its input/output files) right into
+        your browser. Nothing ever leaves your device — hashes, schema checks, and your
+        <strong>0–100 Reproducibility Readiness Audit</strong> run locally via Web Crypto.
+      </p>
+
+      <div class="vp-actions">
+        <label class="vp-dropzone" id="vp-dropzone" tabindex="0">
+          <input type="file" id="vp-file-input" multiple accept=".json,.txt,.csv,.tsv,.py,.sig,*" hidden />
+          <span class="vp-drop-title">Drop <code>.sciproof.json</code> (+ optional artifacts) here</span>
+          <span class="vp-drop-sub">or click to choose files from your computer</span>
+        </label>
+        <div class="vp-quick">
+          <button type="button" class="vp-btn vp-btn-primary" id="vp-load-demo">
+            Load Sample Experiment
+          </button>
+          <button type="button" class="vp-btn" id="vp-copy-card" disabled>
+            Copy Attestation Card
+          </button>
+        </div>
+      </div>
+
+      <div id="vp-error" class="vp-error" hidden></div>
+
+      <div id="vp-results" class="vp-results" hidden>
+        <div class="vp-kpis">
+          <div class="vp-kpi">
+            <div class="vp-kpi-lbl">Experiment</div>
+            <div class="vp-kpi-val" id="vp-name">-</div>
+          </div>
+          <div class="vp-kpi">
+            <div class="vp-kpi-lbl">Schema &amp; Exit</div>
+            <div class="vp-kpi-val" id="vp-schema">-</div>
+          </div>
+          <div class="vp-kpi">
+            <div class="vp-kpi-lbl">Audit Score</div>
+            <div class="vp-kpi-val" id="vp-score">-</div>
+          </div>
+          <div class="vp-kpi">
+            <div class="vp-kpi-lbl">Tier</div>
+            <div class="vp-kpi-val" id="vp-tier">-</div>
+          </div>
+        </div>
+
+        <div class="vp-panel">
+          <h2>Manifest SHA-256 &amp; Command</h2>
+          <p class="vp-mono" id="vp-digest"></p>
+          <pre class="vp-code"><code id="vp-cmd"></code></pre>
+        </div>
+
+        <div class="vp-grid">
+          <div class="vp-panel">
+            <h2>Reproducibility Readiness Audit</h2>
+            <ul class="vp-list" id="vp-audit-list"></ul>
+            <div id="vp-recs-wrap" hidden>
+              <h3>Actionable Next Steps</h3>
+              <ul class="vp-recs" id="vp-recs"></ul>
+            </div>
+          </div>
+
+          <div class="vp-panel">
+            <h2>Environment &amp; Provenance</h2>
+            <dl class="vp-dl" id="vp-env"></dl>
+          </div>
+        </div>
+
+        <div class="vp-panel">
+          <h2>Declared Inputs &amp; Outputs (Drop files to live-verify SHA-256)</h2>
+          <div class="vp-table-wrap">
+            <table class="vp-table">
+              <thead>
+                <tr>
+                  <th>Role</th>
+                  <th>Path</th>
+                  <th>Compare Mode</th>
+                  <th>Recorded SHA-256</th>
+                  <th>Browser Hash Check</th>
+                </tr>
+              </thead>
+              <tbody id="vp-artifacts"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <style>
+    .vp-section { padding: 3.5rem 0 5rem; }
+    .vp-eyebrow {
+      font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
+      font-size: 0.82rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #3fcf8e;
+      margin: 0 0 0.75rem;
+    }
+    .vp-title { font-size: clamp(2rem, 4vw, 2.8rem); margin: 0 0 0.75rem; line-height: 1.15; }
+    .vp-lead { max-width: 68ch; opacity: 0.85; margin: 0 0 2rem; font-size: 1.05rem; line-height: 1.6; }
+    .vp-actions { display: grid; gap: 1rem; margin-bottom: 1.75rem; }
+    .vp-dropzone {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 2.25rem 1.5rem; border: 2px dashed rgba(63, 207, 142, 0.45);
+      border-radius: 14px; background: rgba(63, 207, 142, 0.05); cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease; text-align: center;
+    }
+    .vp-dropzone:hover, .vp-dropzone.over {
+      border-color: #3fcf8e; background: rgba(63, 207, 142, 0.12);
+    }
+    .vp-drop-title { font-weight: 600; font-size: 1.05rem; margin-bottom: 0.3rem; }
+    .vp-drop-sub { font-size: 0.88rem; opacity: 0.75; }
+    .vp-quick { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+    .vp-btn {
+      padding: 0.65rem 1.15rem; border-radius: 9px; font-weight: 600; font-size: 0.92rem;
+      border: 1px solid rgba(148, 163, 184, 0.35); background: transparent; color: inherit; cursor: pointer;
+    }
+    .vp-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .vp-btn-primary { background: #16a34a; border-color: #16a34a; color: #fff; }
+    .vp-error {
+      padding: 0.9rem 1.1rem; border-radius: 10px; margin-bottom: 1.25rem;
+      background: rgba(220, 38, 38, 0.12); border: 1px solid rgba(220, 38, 38, 0.45); color: #f87171;
+    }
+    .vp-kpis {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 0.9rem; margin-bottom: 1.25rem;
+    }
+    .vp-kpi, .vp-panel {
+      border: 1px solid rgba(148, 163, 184, 0.25); border-radius: 12px;
+      padding: 1.1rem 1.25rem; background: rgba(148, 163, 184, 0.05);
+    }
+    .vp-panel { margin-bottom: 1.15rem; }
+    .vp-panel h2 { font-size: 1.05rem; margin: 0 0 0.85rem; }
+    .vp-panel h3 { font-size: 0.92rem; margin: 1rem 0 0.5rem; opacity: 0.85; }
+    .vp-kpi-lbl { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.7; }
+    .vp-kpi-val { font-size: 1.25rem; font-weight: 700; margin-top: 0.25rem; word-break: break-word; }
+    .vp-mono { font-family: 'JetBrains Mono Variable', ui-monospace, monospace; font-size: 0.84rem; word-break: break-all; margin: 0 0 0.75rem; }
+    .vp-code {
+      margin: 0; padding: 0.8rem 1rem; border-radius: 8px; overflow-x: auto;
+      background: rgba(15, 23, 42, 0.65); color: #e2e8f0;
+      font-family: 'JetBrains Mono Variable', ui-monospace, monospace; font-size: 0.86rem;
+    }
+    .vp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.15rem; }
+    .vp-list, .vp-recs { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.45rem; font-size: 0.9rem; }
+    .vp-dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.45rem 1rem; margin: 0; font-size: 0.9rem; }
+    .vp-dl dt { opacity: 0.7; font-weight: 600; }
+    .vp-dl dd { margin: 0; font-family: 'JetBrains Mono Variable', ui-monospace, monospace; font-size: 0.84rem; word-break: break-all; }
+    .vp-table-wrap { overflow-x: auto; }
+    .vp-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    .vp-table th, .vp-table td { text-align: left; padding: 0.6rem 0.75rem; border-bottom: 1px solid rgba(148, 163, 184, 0.2); }
+    .vp-badge {
+      display: inline-block; padding: 0.12rem 0.5rem; border-radius: 999px;
+      font-size: 0.75rem; font-weight: 700;
+    }
+    .vp-pass { background: rgba(22, 163, 74, 0.16); color: #22c55e; }
+    .vp-fail { background: rgba(220, 38, 38, 0.16); color: #ef4444; }
+    .vp-wait { background: rgba(148, 163, 184, 0.18); color: inherit; opacity: 0.8; }
+  </style>
+
+  <script is:inline>
+    (function () {
+      const dropzone = document.getElementById('vp-dropzone');
+      const fileInput = document.getElementById('vp-file-input');
+      const demoBtn = document.getElementById('vp-load-demo');
+      const copyBtn = document.getElementById('vp-copy-card');
+      const errBox = document.getElementById('vp-error');
+      const resBox = document.getElementById('vp-results');
+
+      let currentManifest = null;
+      let currentDigest = '';
+      const droppedHashes = new Map();
+
+      async function sha256Hex(buffer) {
+        const hashBuf = await crypto.subtle.digest('SHA-256', buffer);
+        return Array.from(new Uint8Array(hashBuf))
+          .map((b) => b.toString(16).padStart(2, '0'))
+          .join('');
+      }
+
+      function computeAudit(m, hasSig) {
+        const checks = [];
+        const recs = [];
+        const ins = (m.inputs || []).length > 0;
+        checks.push({ id: 'inputs_declared', pts: ins ? 15 : 0, max: 15, detail: `${(m.inputs || []).length} input(s)` });
+        if (!ins) recs.push('Declare inputs with --input (+15 pts)');
+
+        const outs = (m.outputs || []).filter((o) => o.present !== false);
+        checks.push({ id: 'outputs_declared', pts: outs.length ? 15 : 0, max: 15, detail: `${outs.length} output(s)` });
+        if (!outs.length) recs.push('Declare outputs with --output or --output-numeric (+15 pts)');
+
+        let gitPts = 0;
+        if (m.git && m.git.commit) {
+          gitPts += 10;
+          if (!m.git.dirty) gitPts += 10;
+        }
+        checks.push({ id: 'clean_git_provenance', pts: gitPts, max: 20, detail: gitPts === 20 ? 'clean git commit' : gitPts === 10 ? 'dirty tree' : 'no git info' });
+        if (gitPts < 20) recs.push('Capture from a clean Git commit (+20 pts)');
+
+        checks.push({ id: 'cryptographic_signature', pts: hasSig ? 15 : 0, max: 15, detail: hasSig ? '.sig attached' : 'unsigned' });
+        if (!hasSig) recs.push('Sign with sciproof sign <manifest> --key <ssh-key> (+15 pts)');
+
+        const env = m.environment || {};
+        const hasDeps = (m.dependencies || []).length > 0 || (env.lockfiles || []).length > 0;
+        const hasVars = Object.keys(env.env_vars || {}).length > 0 || Object.keys(env.recorded_env || {}).length > 0;
+        const envPts = (hasDeps ? 10 : 0) + (hasVars ? 5 : 0);
+        checks.push({ id: 'environment_captured', pts: envPts, max: 15, detail: `${(m.dependencies || []).length} deps` });
+        if (!hasVars) recs.push('Capture key runtime variables with --record-env (+5 pts)');
+
+        const hasHw = Boolean(env.hardware);
+        checks.push({ id: 'hardware_recorded', pts: hasHw ? 10 : 0, max: 10, detail: hasHw ? 'hardware recorded' : 'no hardware record' });
+        if (!hasHw) recs.push('Re-capture with --record-hardware (+10 pts)');
+
+        const hasSci = (m.claims || []).length > 0 || (m.outputs || []).some((o) => o.compare && o.compare.mode === 'numeric');
+        checks.push({ id: 'claims_or_tolerances', pts: hasSci ? 10 : 0, max: 10, detail: hasSci ? 'claims/tolerances set' : 'exact only' });
+        if (!hasSci) recs.push('Add --claim or --output-numeric tolerances (+10 pts)');
+
+        const score = checks.reduce((a, c) => a + c.pts, 0);
+        const tier = score >= 90 ? 'Gold' : score >= 70 ? 'Silver' : score >= 50 ? 'Bronze' : 'Needs Work';
+        return { score, tier, checks, recs };
+      }
+
+      function render(m, digest, hasSig) {
+        currentManifest = m;
+        currentDigest = digest;
+        errBox.hidden = true;
+        resBox.hidden = false;
+        copyBtn.disabled = false;
+
+        const audit = computeAudit(m, hasSig);
+        document.getElementById('vp-name').textContent = m.name || '(unnamed)';
+        document.getElementById('vp-schema').textContent = `${m.schema_version || '?'} · exit ${m.execution?.exit_code ?? '?'}`;
+        document.getElementById('vp-score').textContent = `${audit.score} / 100`;
+        document.getElementById('vp-tier').textContent = audit.tier;
+        document.getElementById('vp-digest').textContent = `SHA-256: ${digest}`;
+        document.getElementById('vp-cmd').textContent = (m.command?.argv || []).join(' ');
+
+        const auditUl = document.getElementById('vp-audit-list');
+        auditUl.innerHTML = '';
+        for (const c of audit.checks) {
+          const li = document.createElement('li');
+          const cls = c.pts === c.max ? 'vp-pass' : 'vp-wait';
+          li.innerHTML = `<span class="vp-badge ${cls}">${c.pts}/${c.max}</span> <strong>${c.id}</strong> — ${c.detail}`;
+          auditUl.appendChild(li);
+        }
+
+        const recsWrap = document.getElementById('vp-recs-wrap');
+        const recsUl = document.getElementById('vp-recs');
+        recsUl.innerHTML = '';
+        if (audit.recs.length) {
+          recsWrap.hidden = false;
+          for (const r of audit.recs) {
+            const li = document.createElement('li');
+            li.textContent = '• ' + r;
+            recsUl.appendChild(li);
+          }
+        } else {
+          recsWrap.hidden = true;
+        }
+
+        const envDl = document.getElementById('vp-env');
+        const env = m.environment || {};
+        const pairs = [
+          ['Captured', m.created_at || '-'],
+          ['Python', `${env.python?.version || '?'} (${env.python?.implementation || '?'})`],
+          ['Platform', env.platform?.platform || '-'],
+          ['Git', m.git ? `${m.git.commit?.slice(0, 12)} (${m.git.branch || '?'}${m.git.dirty ? ', dirty' : ''})` : 'none'],
+          ['Packages', String((m.dependencies || []).length)],
+        ];
+        envDl.innerHTML = '';
+        for (const [k, v] of pairs) {
+          const dt = document.createElement('dt');
+          dt.textContent = k;
+          const dd = document.createElement('dd');
+          dd.textContent = v;
+          envDl.append(dt, dd);
+        }
+
+        const tbody = document.getElementById('vp-artifacts');
+        tbody.innerHTML = '';
+        const rows = [
+          ...(m.inputs || []).map((x) => ({ role: 'input', ...x })),
+          ...(m.outputs || []).map((x) => ({ role: 'output', ...x })),
+        ];
+        for (const item of rows) {
+          const tr = document.createElement('tr');
+          const mode = item.compare?.mode === 'numeric'
+            ? `numeric (rtol=${item.compare.rtol})`
+            : 'exact';
+          const shortSha = item.sha256 ? item.sha256.slice(0, 16) + '…' : '-';
+          const baseName = (item.path || '').split('/').pop();
+          const localHash = droppedHashes.get(item.path) || droppedHashes.get(baseName);
+          const tdRole = document.createElement('td');
+          tdRole.textContent = item.role;
+          const tdPath = document.createElement('td');
+          const pathCode = document.createElement('code');
+          pathCode.textContent = String(item.path || '');
+          tdPath.appendChild(pathCode);
+          const tdMode = document.createElement('td');
+          tdMode.textContent = mode;
+          const tdSha = document.createElement('td');
+          const shaCode = document.createElement('code');
+          shaCode.textContent = shortSha;
+          tdSha.appendChild(shaCode);
+          const tdStatus = document.createElement('td');
+          const badge = document.createElement('span');
+          badge.className = 'vp-badge ' + (
+            localHash && item.sha256
+              ? (localHash === item.sha256 ? 'vp-pass' : 'vp-fail')
+              : 'vp-wait'
+          );
+          badge.textContent = localHash && item.sha256
+            ? (localHash === item.sha256 ? 'SHA-256 MATCH' : 'SHA-256 MISMATCH')
+            : 'Drop file to verify';
+          tdStatus.appendChild(badge);
+          tr.append(tdRole, tdPath, tdMode, tdSha, tdStatus);
+          tbody.appendChild(tr);
+        }
+      }
+
+      async function handleFiles(files) {
+        let manifestFile = null;
+        let hasSig = false;
+        for (const f of files) {
+          if (f.name.endsWith('.sig')) {
+            hasSig = true;
+            continue;
+          }
+          const buf = await f.arrayBuffer();
+          const hex = await sha256Hex(buf);
+          droppedHashes.set(f.name, hex);
+          if (f.name.endsWith('.sciproof.json') || f.name === 'manifest.json' || (f.name.endsWith('.json') && !manifestFile)) {
+            try {
+              const parsed = JSON.parse(new TextDecoder().decode(buf));
+              if (parsed && parsed.schema === 'sciproof.manifest') {
+                manifestFile = { parsed, hex };
+              }
+            } catch (_) {}
+          }
+        }
+        if (manifestFile) {
+          render(manifestFile.parsed, manifestFile.hex, hasSig);
+        } else if (currentManifest) {
+          render(currentManifest, currentDigest, hasSig);
+        } else {
+          errBox.textContent = 'Please include a valid .sciproof.json manifest file (schema: "sciproof.manifest").';
+          errBox.hidden = false;
+        }
+      }
+
+      dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('over'); });
+      dropzone.addEventListener('dragleave', () => dropzone.classList.remove('over'));
+      dropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('over');
+        handleFiles(Array.from(e.dataTransfer.files || []));
+      });
+      fileInput.addEventListener('change', (e) => handleFiles(Array.from(e.target.files || [])));
+
+      demoBtn.addEventListener('click', async () => {
+        const sample = {
+          schema: 'sciproof.manifest',
+          schema_version: '1.0',
+          name: 'llm_eval_mmlu_pro',
+          created_at: '2026-11-28T18:30:00+00:00',
+          command: { argv: ['python', 'eval.py', '--seed', '42', '--dataset', 'mmlu_pro.json'] },
+          execution: { exit_code: 0, duration_seconds: 14.28 },
+          git: { commit: 'a84f39c12e90b4f21c33d089e7a1122334455667', branch: 'main', dirty: false },
+          environment: {
+            python: { version: '3.12.7', implementation: 'CPython' },
+            platform: { platform: 'Linux-6.8.0-x86_64', system: 'Linux', machine: 'x86_64' },
+            env_vars: { PYTHONHASHSEED: '42', CUBLAS_WORKSPACE_CONFIG: ':4096:8' },
+            hardware: { cpu: { model: 'AMD EPYC 9654', cores: 16 }, memory: { total_bytes: 68719476736 } },
+          },
+          dependencies: [
+            { name: 'torch', version: '2.5.1' },
+            { name: 'numpy', version: '2.1.2' },
+            { name: 'sciproof', version: '0.7.0' },
+          ],
+          inputs: [
+            { path: 'eval.py', sha256: '4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a' },
+            { path: 'mmlu_pro.json', sha256: 'ef2d127de37b942baad06145e54b0c619a1f22327b2ebbcfbec78f5564afe39d' },
+          ],
+          outputs: [
+            {
+              path: 'out/metrics.json',
+              present: true,
+              sha256: 'e7f6c011776e8db7cd330b54174fd76f7d0216b612387a5ffcfb81e6f0919683',
+              compare: { mode: 'numeric', rtol: 1e-4, atol: 1e-6 },
+            },
+          ],
+          claims: [{ output: 'out/metrics.json', location: '$.accuracy', op: '>=', value: 0.89 }],
+        };
+        const raw = new TextEncoder().encode(JSON.stringify(sample, null, 2));
+        const hex = await sha256Hex(raw);
+        render(sample, hex, true);
+      });
+
+      copyBtn.addEventListener('click', async () => {
+        if (!currentManifest) return;
+        const md = [
+          `# Scientific Attestation Card: ${currentManifest.name}`,
+          `- **Manifest SHA-256:** \`${currentDigest}\``,
+          `- **Command:** \`${(currentManifest.command?.argv || []).join(' ')}\``,
+          `- **Verify:** \`sciproof verify ${currentManifest.name}.sciproof.json\``,
+        ].join('\n');
+        await navigator.clipboard.writeText(md);
+        copyBtn.textContent = 'Copied!';
+        setTimeout(() => { copyBtn.textContent = 'Copy Attestation Card'; }, 1800);
+      });
+    })();
+  </script>
+</Landing>

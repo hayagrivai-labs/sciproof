@@ -8,7 +8,8 @@
 
 const subcommands = [
     "capture", "verify", "suggest-inputs", "sign", "badge", "record", "update",
-    "calibrate", "diff", "list", "export", "pipeline", "check-policy", "inspect"
+    "calibrate", "diff", "list", "export", "pipeline", "check-policy", "inspect",
+    "check-paper", "init", "mcp"
 ]
 
 const global_options = [
@@ -66,6 +67,15 @@ const options = {
     ],
     inspect: [
         "-h", "--help", "--audit", "--doctor", "--json"
+    ],
+    check-paper: [
+        "-h", "--help", "--rtol", "--atol", "--json", "--format"
+    ],
+    init: [
+        "-h", "--help", "--force", "--dry-run"
+    ],
+    mcp: [
+        "-h", "--help"
     ]
 }
 
@@ -83,10 +93,13 @@ const choices = {
         format: ["text", "json", "markdown", "junit", "html"]
     },
     export: {
-        format: ["in-toto", "dsse", "openlineage", "latex", "typst", "ro-crate", "attestation-card", "zenodo", "bundle", "requirements", "dockerfile", "cff"]
+        format: ["in-toto", "dsse", "openlineage", "latex", "typst", "ro-crate", "attestation-card", "zenodo", "bundle", "requirements", "dockerfile", "cff", "model-card"]
     },
     pipeline: {
         format: ["text", "json", "markdown", "mermaid", "dot"]
+    },
+    check-paper: {
+        format: ["text", "json", "markdown"]
     }
 }
 
@@ -273,4 +286,25 @@ export extern "sciproof inspect" [
     --audit # Compute Reproducibility Readiness Audit score
     --doctor # Compare recorded environment against current machine
     --json # Output audit or doctor result as JSON
+]
+
+export extern "sciproof check-paper" [
+    paper: path # Path to paper (.tex, .md, .typ)
+    manifest: path # Path to .sciproof.json manifest
+    --help(-h) # Show help
+    --rtol: number # Relative tolerance
+    --atol: number # Absolute tolerance
+    --json # Output as JSON
+    --format: string # Output format (text, json, markdown)
+]
+
+export extern "sciproof init" [
+    directory?: path # Target project directory
+    --help(-h) # Show help
+    --force # Overwrite existing starter files
+    --dry-run # Show what would be created
+]
+
+export extern "sciproof mcp" [
+    --help(-h) # Show help
 ]

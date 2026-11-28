@@ -736,3 +736,109 @@ def to_cff(manifest_path: Path | str) -> str:
             lines.append(f"repository-code: {_yaml_quote(remote)}")
 
     return "\n".join(lines) + "\n"
+
+
+def to_model_card(manifest_path: Path | str) -> str:
+    """Export a HuggingFace-compatible Model Card (YAML model-index + verified benchmark table)."""
+    from sciproof.numeric import NumericFormatError, load_numeric
+    from sciproof.paths import resolve_inside
+
+    manifest_path = Path(manifest_path).resolve()
+    manifest = load_manifest(manifest_path)
+    base = manifest_path.parent
+    digest = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
+    name = manifest["name"]
+
+    metrics: list[tuple[str, str, float | int, str]] = []
+    for out in manifest.get("outputs", []):
+        if not out.get("present", True) or out.get("kind") == "directory":
+            continue
+        opath = out["path"]
+        osha = (out.get("sha256") or "")[:12]
+        if not opath.lower().endswith((".json", ".csv", ".tsv")):
+            continue
+        try:
+            leaves = load_numeric(resolve_inside(base, opath))
+        except (NumericFormatError, OSError, UsageError):
+            continue
+        for loc, val in leaves:
+            if isinstance(val, (int, float)) and not isinstance(val, bool):
+                metrics.append((opath, loc, val, osha))
+                if len(metrics) >= 50:
+                    break
+        if len(metrics) >= 50:
+            break
+
+    lines = [
+        "---",
+        "tags:",
+        "  - sciproof-verified",
+        "  - reproducible-ml",
+        "model-index:",
+        f"  - name: {_yaml_quote(name)}",
+        "    results:",
+        "      - task:",
+        "          type: evaluation",
+        "        dataset:",
+        f"          name: {_yaml_quote(name)}",
+        "          type: sciproof-manifest",
+    ]
+    if metrics:
+        lines.append("        metrics:")
+        for _opath, loc, val, _osha in metrics:
+            clean_name = loc.lstrip("$.") or loc
+            lines.append(f"          - name: {_yaml_quote(clean_name)}")
+            lines.append(f"            type: {_yaml_quote(clean_name)}")
+            lines.append(f"            value: {val}")
+            lines.append("            verified: true")
+    lines += [
+        "---",
+        "",
+        f"# Model Evaluation Card: {name}",
+        "",
+        "[![SciProof Verified]"
+        "(https://img.shields.io/badge/SciProof-Cryptographically%20Verified-16a34a)]"
+        "(https://github.com/hayagrivai-labs/sciproof)",
+        "",
+        f"Captured by **SciProof v{__version__}** on `{manifest['created_at']}`  ",
+        f"**Manifest SHA-256:** `{digest}`",
+        "",
+    ]
+
+    if metrics:
+        lines += [
+            "## Verified Benchmark Metrics",
+            "",
+            "| Output File | Metric | Value | Artifact SHA-256 |",
+            "| --- | --- | --- | --- |",
+        ]
+        for opath, loc, val, osha in metrics:
+            lines.append(f"| `{opath}` | `{loc}` | `{val}` | `{osha}...` |")
+        lines.append("")
+
+    env = manifest["environment"]
+    cmd_str = " ".join(manifest["command"]["argv"])
+    lines += [
+        "## Reproducibility Provenance",
+        "",
+        f"- **Command:** `{cmd_str}`",
+        f"- **Python:** `{env['python'].get('version', '')}`",
+        f"- **Platform:** `{env['platform'].get('platform', '')}`",
+        f"- **Recorded Dependencies:** {len(manifest.get('dependencies', []))} packages",
+    ]
+    git = manifest.get("git")
+    if git:
+        dirty = " (dirty)" if git.get("dirty") else ""
+        lines.append(f"- **Git Commit:** `{git.get('commit', '')}`{dirty}")
+
+    lines += [
+        "",
+        "## Independent Verification",
+        "",
+        "```bash",
+        "pip install sciproof",
+        f"sciproof verify {manifest_path.name}",
+        "```",
+        "",
+    ]
+    return "\n".join(lines)

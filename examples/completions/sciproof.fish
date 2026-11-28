@@ -123,6 +123,9 @@ complete -c sciproof -n '__fish_sciproof_using_command __root__' -a export -d 'w
 complete -c sciproof -n '__fish_sciproof_using_command __root__' -a pipeline -d 'verify multi-step pipeline DAG and chain of custody'
 complete -c sciproof -n '__fish_sciproof_using_command __root__' -a check-policy -d 'validate a policy file and list its rules (nothing is verified)'
 complete -c sciproof -n '__fish_sciproof_using_command __root__' -a inspect -d 'show a readable summary; never executes anything'
+complete -c sciproof -n '__fish_sciproof_using_command __root__' -a check-paper -d 'verify numbers annotated in a LaTeX/Markdown/Typst paper against a manifest'
+complete -c sciproof -n '__fish_sciproof_using_command __root__' -a init -d 'scaffold starter sciproof.policy.toml and GitHub Actions workflow in a project'
+complete -c sciproof -n '__fish_sciproof_using_command __root__' -a mcp -d 'run the read-only Model Context Protocol (MCP) JSON-RPC server over stdio'
 complete -c sciproof -n '__fish_sciproof_using_command __root__' -s h -l help -d 'show this help message and exit'
 complete -c sciproof -n '__fish_sciproof_using_command __root__' -l version -d 'show program\'s version number and exit'
 complete -c sciproof -n '__fish_sciproof_using_command __root__' -s q -l quiet -d 'minimal terminal output: suppress banners and decorative headers'
@@ -216,7 +219,7 @@ complete -c sciproof -n '__fish_sciproof_using_command list' -l json -d 'same as
 complete -c sciproof -n '__fish_sciproof_using_command list' -l format -d format -x -a 'text json markdown junit html'
 complete -c sciproof -n '__fish_sciproof_positional list 0' -a '(__fish_complete_directories)'
 complete -c sciproof -n '__fish_sciproof_using_command export' -s h -l help -d 'show this help message and exit'
-complete -c sciproof -n '__fish_sciproof_using_command export' -l format -d 'in-toto: an unsigned Statement v1 with hashes' -x -a 'in-toto dsse openlineage latex typst ro-crate attestation-card zenodo bundle requirements dockerfile cff'
+complete -c sciproof -n '__fish_sciproof_using_command export' -l format -d 'in-toto: an unsigned Statement v1 with hashes' -x -a 'in-toto dsse openlineage latex typst ro-crate attestation-card zenodo bundle requirements dockerfile cff model-card'
 complete -c sciproof -n '__fish_sciproof_using_command export' -l value -d value -x
 complete -c sciproof -n '__fish_sciproof_using_command export' -s o -l output -d 'write here' -r -F
 complete -c sciproof -n '__fish_sciproof_positional export 0' -F
@@ -232,4 +235,16 @@ complete -c sciproof -n '__fish_sciproof_using_command inspect' -l audit -d 'com
 complete -c sciproof -n '__fish_sciproof_using_command inspect' -l doctor -d 'compare recorded environment against current machine'
 complete -c sciproof -n '__fish_sciproof_using_command inspect' -l json -d 'output audit or doctor result as JSON'
 complete -c sciproof -n '__fish_sciproof_positional inspect 0' -F
+complete -c sciproof -n '__fish_sciproof_using_command check-paper' -s h -l help -d 'show this help message and exit'
+complete -c sciproof -n '__fish_sciproof_using_command check-paper' -l rtol -d 'relative tolerance' -x
+complete -c sciproof -n '__fish_sciproof_using_command check-paper' -l atol -d 'absolute tolerance' -x
+complete -c sciproof -n '__fish_sciproof_using_command check-paper' -l json -d 'same as --format json'
+complete -c sciproof -n '__fish_sciproof_using_command check-paper' -l format -d format -x -a 'text json markdown'
+complete -c sciproof -n '__fish_sciproof_positional check-paper 0' -F
+complete -c sciproof -n '__fish_sciproof_positional check-paper 1' -F
+complete -c sciproof -n '__fish_sciproof_using_command init' -s h -l help -d 'show this help message and exit'
+complete -c sciproof -n '__fish_sciproof_using_command init' -l force -d 'overwrite existing starter files'
+complete -c sciproof -n '__fish_sciproof_using_command init' -l dry-run -d 'show what would be created'
+complete -c sciproof -n '__fish_sciproof_positional init 0' -a '(__fish_complete_directories)'
+complete -c sciproof -n '__fish_sciproof_using_command mcp' -s h -l help -d 'show this help message and exit'
 complete -c sciproof -n __fish_sciproof_value_output -F

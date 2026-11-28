@@ -40,9 +40,11 @@ from sciproof.export import (
     to_attestation_card,
     to_cff,
     to_dockerfile,
+    to_model_card,
     to_requirements,
 )
 from sciproof.html_report import format_report_html
+from sciproof.init_project import init_project
 from sciproof.inspect_manifest import (
     audit_manifest,
     doctor_manifest,
@@ -61,6 +63,8 @@ from sciproof.ledger import (
     worst_verdict,
 )
 from sciproof.manifest import load_manifest
+from sciproof.mcp_server import serve_stdio
+from sciproof.paper_check import check_paper
 from sciproof.pipeline import pipeline_to_dot, pipeline_to_mermaid, verify_pipeline
 from sciproof.policy import POLICY_VERSION, load_policy
 from sciproof.record import record
@@ -633,6 +637,7 @@ def _build_parser() -> argparse.ArgumentParser:
             "requirements",
             "dockerfile",
             "cff",
+            "model-card",
         ),
         default="in-toto",
         help="in-toto: an unsigned Statement v1 with hashes; dsse: in-toto Statement wrapped "
@@ -642,7 +647,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "zenodo: Zenodo deposition metadata JSON; "
         "bundle: self-contained ZIP archive with manifest and artifacts; "
         "requirements: pinned requirements.txt; dockerfile: reproducible Dockerfile; "
-        "cff: GitHub CITATION.cff metadata",
+        "cff: GitHub CITATION.cff metadata; model-card: HuggingFace Model Card",
     )
 
     exp.add_argument(
@@ -719,6 +724,30 @@ def _build_parser() -> argparse.ArgumentParser:
         "--json",
         action="store_true",
         help="with --audit or --doctor: output the result as JSON",
+    )
+
+    chp = sub.add_parser(
+        "check-paper",
+        help="verify numbers annotated in a LaTeX/Markdown/Typst paper against a manifest",
+    )
+    chp.add_argument("paper", type=Path, help="path to paper (.tex, .md, .typ)")
+    chp.add_argument("manifest", type=Path, help="path to .sciproof.json manifest")
+    chp.add_argument("--rtol", type=float, default=1e-3, help="relative tolerance (default 1e-3)")
+    chp.add_argument("--atol", type=float, default=1e-6, help="absolute tolerance (default 1e-6)")
+    chp.add_argument("--json", action="store_true", help="same as --format json")
+    chp.add_argument("--format", choices=("text", "json", "markdown"), default=None)
+
+    ini = sub.add_parser(
+        "init",
+        help="scaffold starter sciproof.policy.toml and GitHub Actions workflow in a project",
+    )
+    ini.add_argument("directory", nargs="?", type=Path, default=Path("."))
+    ini.add_argument("--force", action="store_true", help="overwrite existing starter files")
+    ini.add_argument("--dry-run", action="store_true", help="show what would be created")
+
+    sub.add_parser(
+        "mcp",
+        help="run the read-only Model Context Protocol (MCP) JSON-RPC server over stdio",
     )
 
     return parser
@@ -974,6 +1003,9 @@ def _run_export(args: argparse.Namespace) -> int:
     elif args.format == "cff":
         text = to_cff(args.manifest)
 
+    elif args.format == "model-card":
+        text = to_model_card(args.manifest)
+
     elif args.format == "dsse":
         text = format_dsse(args.manifest)
 
@@ -1052,6 +1084,30 @@ def _run_inspect(args: argparse.Namespace) -> int:
         return EXIT_OK
     print(inspect_file(args.manifest))
     return EXIT_OK
+
+
+def _run_check_paper(args: argparse.Namespace) -> int:
+    output_format = _report_format(args)
+    report = check_paper(args.paper, args.manifest, rtol=args.rtol, atol=args.atol)
+    if output_format == "json":
+        print(report.to_json(), end="")
+    elif output_format == "markdown":
+        print(report.to_markdown(), end="")
+    else:
+        print(report.to_text())
+    return {Status.PASS: EXIT_OK, Status.FAIL: EXIT_FAIL, Status.INCONCLUSIVE: EXIT_INCONCLUSIVE}[
+        report.status
+    ]
+
+
+def _run_init(args: argparse.Namespace) -> int:
+    result = init_project(args.directory, force=args.force, dry_run=args.dry_run)
+    print(result.to_text())
+    return EXIT_OK
+
+
+def _run_mcp() -> int:
+    return serve_stdio()
 
 
 def _run_sign(args: argparse.Namespace) -> int:
@@ -1472,6 +1528,15 @@ def main(argv: list[str] | None = None) -> int:
 
         if args.command_name == "pipeline":
             return _run_pipeline(args)
+
+        if args.command_name == "check-paper":
+            return _run_check_paper(args)
+
+        if args.command_name == "init":
+            return _run_init(args)
+
+        if args.command_name == "mcp":
+            return _run_mcp()
 
         return _run_inspect(args)
 

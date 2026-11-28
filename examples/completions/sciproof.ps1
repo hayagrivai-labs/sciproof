@@ -33,6 +33,9 @@ $script:SciproofSubcommands = [ordered]@{
     'pipeline'       = 'verify multi-step pipeline DAG and chain of custody'
     'check-policy'   = 'validate a policy file and list its rules'
     'inspect'        = 'show a readable summary'
+    'check-paper'    = 'verify numbers annotated in a paper against a manifest'
+    'init'           = 'scaffold starter sciproof policy and GitHub Actions workflow'
+    'mcp'            = 'run the read-only Model Context Protocol server over stdio'
 }
 
 # Options before the subcommand.
@@ -79,16 +82,20 @@ $script:SciproofOptions = @{
     'pipeline'       = @{ '-h' = 0; '--help' = 0; '--format' = 1; '-q' = 0; '--quiet' = 0 }
     'check-policy'   = @{ '-h' = 0; '--help' = 0 }
     'inspect'        = @{ '-h' = 0; '--help' = 0; '--audit' = 0; '--doctor' = 0; '--json' = 0 }
+    'check-paper'    = @{ '-h' = 0; '--help' = 0; '--rtol' = 1; '--atol' = 1; '--json' = 0; '--format' = 1 }
+    'init'           = @{ '-h' = 0; '--help' = 0; '--force' = 0; '--dry-run' = 0 }
+    'mcp'            = @{ '-h' = 0; '--help' = 0 }
 }
 
 # Subcommand -> option -> allowed values.
 $script:SciproofChoices = @{
-    'verify'    = @{ '--format' = @('text', 'json', 'markdown', 'junit', 'sarif', 'html') }
-    'calibrate' = @{ '--format' = @('text', 'json') }
-    'diff'      = @{ '--format' = @('text', 'json', 'markdown', 'html') }
-    'list'      = @{ '--format' = @('text', 'json', 'markdown', 'junit', 'html') }
-    'export'    = @{ '--format' = @('in-toto', 'dsse', 'openlineage', 'latex', 'typst', 'ro-crate', 'attestation-card', 'zenodo', 'bundle', 'requirements', 'dockerfile', 'cff') }
-    'pipeline'  = @{ '--format' = @('text', 'json', 'markdown', 'mermaid', 'dot') }
+    'verify'      = @{ '--format' = @('text', 'json', 'markdown', 'junit', 'sarif', 'html') }
+    'calibrate'   = @{ '--format' = @('text', 'json') }
+    'diff'        = @{ '--format' = @('text', 'json', 'markdown', 'html') }
+    'list'        = @{ '--format' = @('text', 'json', 'markdown', 'junit', 'html') }
+    'export'      = @{ '--format' = @('in-toto', 'dsse', 'openlineage', 'latex', 'typst', 'ro-crate', 'attestation-card', 'zenodo', 'bundle', 'requirements', 'dockerfile', 'cff', 'model-card') }
+    'pipeline'    = @{ '--format' = @('text', 'json', 'markdown', 'mermaid', 'dot') }
+    'check-paper' = @{ '--format' = @('text', 'json', 'markdown') }
 }
 
 # Fixed first positional argument of a subcommand.

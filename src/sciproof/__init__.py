@@ -30,14 +30,17 @@ from sciproof.export import to_cff as export_cff  # noqa: E402
 from sciproof.export import to_dockerfile as export_dockerfile  # noqa: E402
 from sciproof.export import to_dsse as export_dsse  # noqa: E402
 from sciproof.export import to_in_toto as export_in_toto  # noqa: E402
+from sciproof.export import to_model_card as export_model_card  # noqa: E402
 from sciproof.export import to_openlineage as export_openlineage  # noqa: E402
 from sciproof.export import to_requirements as export_requirements  # noqa: E402
 from sciproof.export import to_ro_crate as export_ro_crate  # noqa: E402
 from sciproof.export import to_zenodo as export_zenodo  # noqa: E402
+from sciproof.init_project import init_project  # noqa: E402
 from sciproof.inspect_manifest import audit_manifest, doctor_manifest  # noqa: E402
 from sciproof.ledger import ledger_merkle_root, list_manifests  # noqa: E402
 from sciproof.manifest import load_manifest  # noqa: E402
 from sciproof.merkle import compute_merkle_root, merkle_proof, verify_merkle_proof  # noqa: E402
+from sciproof.paper_check import check_paper  # noqa: E402
 from sciproof.pipeline import pipeline_to_dot, pipeline_to_mermaid, verify_pipeline  # noqa: E402
 from sciproof.policy import PolicyError  # noqa: E402
 from sciproof.signing import SignatureError, sign_manifest  # noqa: E402
@@ -63,6 +66,7 @@ __all__ = [
     "__version__",
     "audit_manifest",
     "capture_experiment",
+    "check_paper",
     "compute_merkle_root",
     "diff_manifests",
     "doctor_manifest",
@@ -72,11 +76,13 @@ __all__ = [
     "export_dockerfile",
     "export_dsse",
     "export_in_toto",
+    "export_model_card",
     "export_openlineage",
     "export_requirements",
     "export_ro_crate",
     "export_typst",
     "export_zenodo",
+    "init_project",
     "ledger_merkle_root",
     "list_manifests",
     "load_manifest",

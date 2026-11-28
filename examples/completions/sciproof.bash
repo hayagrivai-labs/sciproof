@@ -16,7 +16,7 @@
 # tests/test_bash_completion.py checks that they stay in sync.
 
 _sciproof_subcommands() {
-    echo "capture verify suggest-inputs sign badge record update calibrate diff list export pipeline check-policy inspect"
+    echo "capture verify suggest-inputs sign badge record update calibrate diff list export pipeline check-policy inspect check-paper init mcp"
 }
 
 # Options that take no value. An empty first argument means "before the subcommand".
@@ -35,8 +35,10 @@ _sciproof_flags() {
         list) echo "-h --help -r --recursive --check --merkle --json" ;;
         export) echo "-h --help" ;;
         pipeline) echo "-h --help -q --quiet" ;;
-        check-policy) echo "-h --help" ;;
+        check-policy | mcp) echo "-h --help" ;;
         inspect) echo "-h --help --audit --doctor --json" ;;
+        check-paper) echo "-h --help --json" ;;
+        init) echo "-h --help --force --dry-run" ;;
     esac
 }
 
@@ -55,6 +57,7 @@ _sciproof_valued() {
         list) echo "--format" ;;
         export) echo "--format --value -o --output" ;;
         pipeline) echo "--format" ;;
+        check-paper) echo "--rtol --atol --format" ;;
     esac
 }
 
@@ -74,8 +77,9 @@ _sciproof_choices() {
         calibrate:--format) echo "text json" ;;
         diff:--format) echo "text json markdown html" ;;
         list:--format) echo "text json markdown junit html" ;;
-        export:--format) echo "in-toto dsse openlineage latex typst ro-crate attestation-card zenodo bundle requirements dockerfile cff" ;;
+        export:--format) echo "in-toto dsse openlineage latex typst ro-crate attestation-card zenodo bundle requirements dockerfile cff model-card" ;;
         pipeline:--format) echo "text json markdown mermaid dot" ;;
+        check-paper:--format) echo "text json markdown" ;;
     esac
 }
 
