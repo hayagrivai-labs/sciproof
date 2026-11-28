@@ -91,7 +91,7 @@ def test_filters_by_prefix_and_handles_joined_values():
     assert _complete("verify", "--fo") == ["--format"]
     assert sorted(_complete("verify", "--format", "j")) == ["json", "junit"]
     assert _complete("verify", "--format", "=", "ht") == ["html"]
-    assert _complete("pipeline", "") == ["verify"]
+    assert sorted(_complete("pipeline", "")) == ["graph", "verify"]
 
 
 def test_skips_values_of_multi_value_options_and_the_command_line():

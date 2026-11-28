@@ -35,7 +35,8 @@ _sciproof_flags() {
         list) echo "-h --help -r --recursive --check --json" ;;
         export) echo "-h --help" ;;
         pipeline) echo "-h --help -q --quiet" ;;
-        check-policy | inspect) echo "-h --help" ;;
+        check-policy) echo "-h --help" ;;
+        inspect) echo "-h --help --audit --json" ;;
     esac
 }
 
@@ -53,6 +54,7 @@ _sciproof_valued() {
         diff) echo "--format" ;;
         list) echo "--format" ;;
         export) echo "--format --value -o --output" ;;
+        pipeline) echo "--format" ;;
     esac
 }
 
@@ -72,7 +74,8 @@ _sciproof_choices() {
         calibrate:--format) echo "text json" ;;
         diff:--format) echo "text json markdown" ;;
         list:--format) echo "text json markdown junit" ;;
-        export:--format) echo "in-toto dsse openlineage latex typst ro-crate attestation-card zenodo bundle" ;;
+        export:--format) echo "in-toto dsse openlineage latex typst ro-crate attestation-card zenodo bundle requirements dockerfile cff" ;;
+        pipeline:--format) echo "text json markdown mermaid dot" ;;
     esac
 }
 
@@ -128,7 +131,7 @@ _sciproof() {
     if [[ -z "$command" ]]; then
         COMPREPLY=($(compgen -W "$(_sciproof_subcommands)" -- "$cur"))
     elif [[ "$command" == "pipeline" && $positionals -eq 0 ]]; then
-        COMPREPLY=($(compgen -W "verify" -- "$cur"))
+        COMPREPLY=($(compgen -W "verify graph" -- "$cur"))
     fi
     # Manifests, directories and other paths: no results, so -o default completes file names.
     return 0

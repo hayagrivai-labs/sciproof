@@ -430,3 +430,67 @@ def test_export_bundle_and_verify(project, capsys, tmp_path):
     assert cli.main(["verify", str(bundle_zip), "--rerun", "--yes"]) == cli.EXIT_OK
     rerun_out = capsys.readouterr().out
     assert "RESULT: PASS" in rerun_out
+
+
+def test_export_requirements_dockerfile_and_cff(project, capsys):
+    project.capture()
+
+    # requirements
+    assert cli.main(["export", "exp.sciproof.json", "--format", "requirements"]) == cli.EXIT_OK
+    req_out = capsys.readouterr().out
+    assert "# Pinned dependencies exported from SciProof manifest: exp" in req_out
+
+    # dockerfile
+    assert cli.main(["export", "exp.sciproof.json", "--format", "dockerfile"]) == cli.EXIT_OK
+    df_out = capsys.readouterr().out
+    assert "FROM python:" in df_out
+    assert "WORKDIR /experiment" in df_out
+    assert "COPY data.json ./data.json" in df_out
+    assert 'CMD ["python"' in df_out
+
+    # cff
+    assert cli.main(["export", "exp.sciproof.json", "--format", "cff"]) == cli.EXIT_OK
+    cff_out = capsys.readouterr().out
+    assert "cff-version: 1.2.0" in cff_out
+    assert 'title: "Computational Experiment Evidence: exp"' in cff_out
+    assert "reproducible-science" in cff_out
+
+
+def test_inspect_reproducibility_audit_text_and_json(project, capsys, tmp_path):
+    project.capture(claims=[("out/result.json", "$.value >= 1")])
+
+    # Text audit
+    assert cli.main(["inspect", "exp.sciproof.json", "--audit"]) == cli.EXIT_OK
+    text_out = capsys.readouterr().out
+    assert "SciProof Reproducibility Audit: exp" in text_out
+    assert "Score:" in text_out
+    assert "inputs_declared" in text_out
+    assert "outputs_declared" in text_out
+
+    # JSON audit
+    assert cli.main(["inspect", "exp.sciproof.json", "--audit", "--json"]) == cli.EXIT_OK
+    audit_data = json.loads(capsys.readouterr().out)
+    assert audit_data["name"] == "exp"
+    assert 0 <= audit_data["score"] <= 100
+    assert audit_data["max_score"] == 100
+    assert len(audit_data["checks"]) == 7
+
+    # Signing boosts score by 15
+    (project.root / "exp.sciproof.json.sig").write_text("dummy-sig", encoding="utf-8")
+    assert cli.main(["inspect", "exp.sciproof.json", "--audit", "--json"]) == cli.EXIT_OK
+    signed_data = json.loads(capsys.readouterr().out)
+    assert signed_data["score"] == audit_data["score"] + 15
+
+    # Works directly on a bundle ZIP too
+    bundle_zip = tmp_path / "exp.bundle.zip"
+    assert (
+        cli.main(["export", "exp.sciproof.json", "--format", "bundle", "-o", str(bundle_zip)])
+        == cli.EXIT_OK
+    )
+    capsys.readouterr()
+    assert cli.main(["inspect", str(bundle_zip), "--audit", "--json"]) == cli.EXIT_OK
+    bundle_audit = json.loads(capsys.readouterr().out)
+    assert bundle_audit["score"] == signed_data["score"]
+
+    # --json without --audit fails cleanly
+    assert cli.main(["inspect", "exp.sciproof.json", "--json"]) == cli.EXIT_ERROR

@@ -209,9 +209,22 @@ Bundles can be verified directly without manual unpacking:
 
 ```bash
 sciproof inspect experiment.bundle.zip
+sciproof inspect experiment.bundle.zip --audit
 sciproof verify experiment.bundle.zip
 sciproof verify --rerun --yes experiment.bundle.zip
 ```
+
+## Environment Reconstruction & Citation (`requirements`, `dockerfile`, `cff`)
+
+```bash
+sciproof export baseline.sciproof.json --format requirements -o requirements.txt
+sciproof export baseline.sciproof.json --format dockerfile   -o Dockerfile
+sciproof export baseline.sciproof.json --format cff          -o CITATION.cff
+```
+
+* `requirements`: writes a pinned `requirements.txt` from the manifest's recorded Python dependencies.
+* `dockerfile`: generates a reproducible `Dockerfile` pinned to the recorded Python minor version, installing recorded packages, copying declared inputs, and setting `CMD` to the recorded command.
+* `cff`: generates a GitHub-native `CITATION.cff` (v1.2.0) metadata file for citing the experiment and its artifacts.
 
 ## Python
 
@@ -228,4 +241,8 @@ typst_vars = sciproof.export_typst("baseline.sciproof.json")  # typst text
 card_md = sciproof.export_attestation_card("baseline.sciproof.json")  # markdown card
 zenodo_meta = sciproof.export_zenodo("baseline.sciproof.json")  # zenodo deposition dict
 bundle_path = sciproof.export_bundle("baseline.sciproof.json")  # returns Path to .zip
+req_txt = sciproof.export_requirements("baseline.sciproof.json")  # pinned requirements.txt
+dockerfile = sciproof.export_dockerfile("baseline.sciproof.json")  # reproducible Dockerfile
+cff_yaml = sciproof.export_cff("baseline.sciproof.json")  # CITATION.cff v1.2.0
+audit = sciproof.audit_manifest("baseline.sciproof.json")  # 0-100 readiness audit dict
 ```

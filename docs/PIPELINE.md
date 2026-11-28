@@ -74,3 +74,22 @@ Steps:
 ```
 
 This guarantees that every dataset consumed downstream originated unmodified from verified upstream computations.
+
+---
+
+## Visualizing the Pipeline DAG (`sciproof pipeline graph`)
+
+Render the verified pipeline DAG with artifact handoffs and chain-of-custody status as a **Mermaid** flowchart (for GitHub READMEs and Markdown papers) or **Graphviz DOT** (for PDF/SVG figures):
+
+```bash
+sciproof pipeline graph pipeline.toml                   # Mermaid (default)
+sciproof pipeline graph pipeline.toml --format dot      # Graphviz DOT
+```
+
+For CI pipelines and pull-request summaries, `verify` also supports structured output formats:
+
+```bash
+sciproof pipeline verify pipeline.toml --format json
+sciproof pipeline verify pipeline.toml --format markdown
+```
+

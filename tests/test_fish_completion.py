@@ -84,7 +84,7 @@ def test_prefixes_global_options_and_joined_values(tmp_path):
     assert _complete(tmp_path, "sciproof verify --fo") == {"--format"}
     assert _complete(tmp_path, "sciproof verify --format j") == {"json", "junit"}
     assert _complete(tmp_path, "sciproof verify --format=ht") == {"--format=html"}
-    assert _complete(tmp_path, "sciproof pipeline ") == {"verify"}
+    assert _complete(tmp_path, "sciproof pipeline ") == {"verify", "graph"}
 
 
 def test_multi_value_options_and_command_names_as_values(tmp_path):

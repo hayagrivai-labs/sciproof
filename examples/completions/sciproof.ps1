@@ -76,9 +76,9 @@ $script:SciproofOptions = @{
     'diff'           = @{ '-h' = 0; '--help' = 0; '--json' = 0; '--format' = 1; '-q' = 0; '--quiet' = 0 }
     'list'           = @{ '-h' = 0; '--help' = 0; '-r' = 0; '--recursive' = 0; '--check' = 0; '--json' = 0; '--format' = 1 }
     'export'         = @{ '-h' = 0; '--help' = 0; '--format' = 1; '--value' = 3; '-o' = 1; '--output' = 1 }
-    'pipeline'       = @{ '-h' = 0; '--help' = 0; '-q' = 0; '--quiet' = 0 }
+    'pipeline'       = @{ '-h' = 0; '--help' = 0; '--format' = 1; '-q' = 0; '--quiet' = 0 }
     'check-policy'   = @{ '-h' = 0; '--help' = 0 }
-    'inspect'        = @{ '-h' = 0; '--help' = 0 }
+    'inspect'        = @{ '-h' = 0; '--help' = 0; '--audit' = 0; '--json' = 0 }
 }
 
 # Subcommand -> option -> allowed values.
@@ -87,11 +87,12 @@ $script:SciproofChoices = @{
     'calibrate' = @{ '--format' = @('text', 'json') }
     'diff'      = @{ '--format' = @('text', 'json', 'markdown') }
     'list'      = @{ '--format' = @('text', 'json', 'markdown', 'junit') }
-    'export'    = @{ '--format' = @('in-toto', 'dsse', 'openlineage', 'latex', 'typst', 'ro-crate', 'attestation-card', 'zenodo', 'bundle') }
+    'export'    = @{ '--format' = @('in-toto', 'dsse', 'openlineage', 'latex', 'typst', 'ro-crate', 'attestation-card', 'zenodo', 'bundle', 'requirements', 'dockerfile', 'cff') }
+    'pipeline'  = @{ '--format' = @('text', 'json', 'markdown', 'mermaid', 'dot') }
 }
 
 # Fixed first positional argument of a subcommand.
-$script:SciproofActions = @{ 'pipeline' = @('verify') }
+$script:SciproofActions = @{ 'pipeline' = @('verify', 'graph') }
 
 function script:Get-SciproofCompletions {
     param(

@@ -128,7 +128,7 @@ def test_prefixes_joined_values_and_pipeline_action(tmp_path):
     assert _complete(tmp_path, "sciproof ca") == {"calibrate", "capture"}
     assert _complete(tmp_path, "sciproof -q ver") == {"verify"}
     assert _complete(tmp_path, "sciproof verify --format=j") == {"json", "junit"}
-    assert _complete(tmp_path, "sciproof pipeline ") == {"verify"}
+    assert _complete(tmp_path, "sciproof pipeline ") == {"verify", "graph"}
 
 
 def test_completes_paths_and_directories(tmp_path):

@@ -38,9 +38,12 @@ from sciproof.export import (
     format_ro_crate,
     format_zenodo,
     to_attestation_card,
+    to_cff,
+    to_dockerfile,
+    to_requirements,
 )
 from sciproof.html_report import format_report_html
-from sciproof.inspect_manifest import inspect_file
+from sciproof.inspect_manifest import audit_manifest, format_audit, inspect_file
 from sciproof.junit import list_junit, report_junit
 from sciproof.latex import to_latex
 from sciproof.ledger import (
@@ -51,7 +54,7 @@ from sciproof.ledger import (
     worst_verdict,
 )
 from sciproof.manifest import load_manifest
-from sciproof.pipeline import verify_pipeline
+from sciproof.pipeline import pipeline_to_dot, pipeline_to_mermaid, verify_pipeline
 from sciproof.policy import POLICY_VERSION, load_policy
 from sciproof.record import record
 from sciproof.sarif import format_report_sarif
@@ -612,6 +615,9 @@ def _build_parser() -> argparse.ArgumentParser:
             "attestation-card",
             "zenodo",
             "bundle",
+            "requirements",
+            "dockerfile",
+            "cff",
         ),
         default="in-toto",
         help="in-toto: an unsigned Statement v1 with hashes; dsse: in-toto Statement wrapped "
@@ -619,7 +625,9 @@ def _build_parser() -> argparse.ArgumentParser:
         "COMPLETE/FAIL run events; latex: LaTeX macros; typst: Typst variables (#let); "
         "ro-crate: RO-Crate metadata JSON-LD; attestation-card: publication-ready Markdown card; "
         "zenodo: Zenodo deposition metadata JSON; "
-        "bundle: self-contained ZIP archive with manifest and artifacts",
+        "bundle: self-contained ZIP archive with manifest and artifacts; "
+        "requirements: pinned requirements.txt; dockerfile: reproducible Dockerfile; "
+        "cff: GitHub CITATION.cff metadata",
     )
 
     exp.add_argument(
@@ -639,16 +647,27 @@ def _build_parser() -> argparse.ArgumentParser:
 
     pip = sub.add_parser(
         "pipeline",
-        help="verify multi-step pipeline DAG and chain of custody",
+        help="verify or graph a multi-step pipeline DAG and chain of custody",
         description=(
-            "Verify all steps of a multi-stage scientific pipeline declared in a TOML file. "
-            "Checks integrity of each step's manifest and verifies chain-of-custody between steps."
+            "Verify all steps of a multi-stage scientific pipeline declared in a TOML file, "
+            "or export its lineage DAG as Mermaid or Graphviz DOT."
         ),
     )
 
-    pip.add_argument("action", choices=("verify",), help="pipeline action (verify)")
+    pip.add_argument(
+        "action",
+        choices=("verify", "graph"),
+        help="pipeline action: verify (check chain-of-custody) or graph (render DAG)",
+    )
 
     pip.add_argument("pipeline_file", type=Path, help="path to pipeline TOML configuration")
+
+    pip.add_argument(
+        "--format",
+        choices=("text", "json", "markdown", "mermaid", "dot"),
+        default=None,
+        help="output format (verify: text/json/markdown; graph: mermaid/dot)",
+    )
 
     pip.add_argument(
         "-q",
@@ -668,6 +687,18 @@ def _build_parser() -> argparse.ArgumentParser:
     ins = sub.add_parser("inspect", help="show a readable summary; never executes anything")
 
     ins.add_argument("manifest", type=Path)
+
+    ins.add_argument(
+        "--audit",
+        action="store_true",
+        help="compute a 0-100 Reproducibility Readiness Audit score and recommendations",
+    )
+
+    ins.add_argument(
+        "--json",
+        action="store_true",
+        help="with --audit: output the audit result as JSON",
+    )
 
     return parser
 
@@ -911,6 +942,15 @@ def _run_export(args: argparse.Namespace) -> int:
     elif args.format == "zenodo":
         text = format_zenodo(args.manifest)
 
+    elif args.format == "requirements":
+        text = to_requirements(args.manifest)
+
+    elif args.format == "dockerfile":
+        text = to_dockerfile(args.manifest)
+
+    elif args.format == "cff":
+        text = to_cff(args.manifest)
+
     elif args.format == "dsse":
         text = format_dsse(args.manifest)
 
@@ -933,8 +973,31 @@ def _run_export(args: argparse.Namespace) -> int:
 
 
 def _run_pipeline(args: argparse.Namespace) -> int:
+    fmt = args.format
+    if args.action == "graph":
+        graph_fmt = fmt or "mermaid"
+        if graph_fmt == "mermaid":
+            print(pipeline_to_mermaid(args.pipeline_file), end="")
+            return EXIT_OK
+        if graph_fmt == "dot":
+            print(pipeline_to_dot(args.pipeline_file), end="")
+            return EXIT_OK
+        raise UsageError(
+            f"pipeline graph only supports --format mermaid or dot (got {graph_fmt!r})"
+        )
+
+    verify_fmt = fmt or "text"
+    if verify_fmt not in ("text", "json", "markdown"):
+        raise UsageError(
+            f"pipeline verify only supports --format text, json, or markdown (got {verify_fmt!r})"
+        )
+
     report = verify_pipeline(args.pipeline_file)
-    if getattr(args, "quiet", False):
+    if verify_fmt == "json":
+        print(report.to_json(), end="")
+    elif verify_fmt == "markdown":
+        print(report.to_markdown(), end="")
+    elif getattr(args, "quiet", False):
         print(f"RESULT: {report.status.value}")
         if report.status is not Status.PASS:
             print(report.to_text(), file=sys.stderr)
@@ -943,6 +1006,20 @@ def _run_pipeline(args: argparse.Namespace) -> int:
     return {Status.PASS: EXIT_OK, Status.FAIL: EXIT_FAIL, Status.INCONCLUSIVE: EXIT_INCONCLUSIVE}[
         report.status
     ]
+
+
+def _run_inspect(args: argparse.Namespace) -> int:
+    if args.json and not args.audit:
+        raise UsageError("--json on 'inspect' requires --audit")
+    if args.audit:
+        result = audit_manifest(args.manifest)
+        if args.json:
+            print(json.dumps(result, indent=2))
+        else:
+            print(format_audit(result))
+        return EXIT_OK
+    print(inspect_file(args.manifest))
+    return EXIT_OK
 
 
 def _run_sign(args: argparse.Namespace) -> int:
@@ -1361,9 +1438,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.command_name == "pipeline":
             return _run_pipeline(args)
 
-        print(inspect_file(args.manifest))
-
-        return EXIT_OK
+        return _run_inspect(args)
 
     except SciProofError as exc:
         print(f"error: {safe_text(str(exc), 2000)}", file=sys.stderr)

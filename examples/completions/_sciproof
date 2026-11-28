@@ -195,7 +195,7 @@ case $state in
                     '-h[show this help message and exit]'
                     '--help[show this help message and exit]'
                     :manifest:_files
-                    '--format=[in-toto\: an unsigned Statement v1 with hashes]:format:(in-toto dsse openlineage latex typst ro-crate attestation-card zenodo bundle)'
+                    '--format=[in-toto\: an unsigned Statement v1 with hashes]:format:(in-toto dsse openlineage latex typst ro-crate attestation-card zenodo bundle requirements dockerfile cff)'
                     '*--value=[value]:NAME::OUTPUT:_files:LOCATION:'
                     '-o+[write here]:FILE:_files'
                     '--output=[write here]:FILE:_files'
@@ -205,8 +205,9 @@ case $state in
                 args=(
                     '-h[show this help message and exit]'
                     '--help[show this help message and exit]'
-                    ':action:(verify)'
+                    ':action:(verify graph)'
                     ':pipeline file:_files'
+                    '--format=[output format]:format:(text json markdown mermaid dot)'
                     '-q[minimal terminal output\: suppress banners and step details]'
                     '--quiet[minimal terminal output\: suppress banners and step details]'
                 )
@@ -222,6 +223,8 @@ case $state in
                 args=(
                     '-h[show this help message and exit]'
                     '--help[show this help message and exit]'
+                    '--audit[compute Reproducibility Readiness Audit score]'
+                    '--json[output audit result as JSON]'
                     :manifest:_files
                 )
                 ;;

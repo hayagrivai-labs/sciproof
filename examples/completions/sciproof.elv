@@ -61,13 +61,13 @@ var options = [
         -h --help --format --value -o --output
     ]
     &pipeline=[
-        -h --help -q --quiet verify
+        -h --help --format -q --quiet verify graph
     ]
     &check-policy=[
         -h --help
     ]
     &inspect=[
-        -h --help
+        -h --help --audit --json
     ]
 ]
 
@@ -85,7 +85,10 @@ var choices = [
         &--format=[text json markdown junit]
     ]
     &export=[
-        &--format=[in-toto dsse openlineage latex typst ro-crate attestation-card zenodo bundle]
+        &--format=[in-toto dsse openlineage latex typst ro-crate attestation-card zenodo bundle requirements dockerfile cff]
+    ]
+    &pipeline=[
+        &--format=[text json markdown mermaid dot]
     ]
 ]
 

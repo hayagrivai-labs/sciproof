@@ -215,16 +215,19 @@ complete -c sciproof -n '__fish_sciproof_using_command list' -l json -d 'same as
 complete -c sciproof -n '__fish_sciproof_using_command list' -l format -d format -x -a 'text json markdown junit'
 complete -c sciproof -n '__fish_sciproof_positional list 0' -a '(__fish_complete_directories)'
 complete -c sciproof -n '__fish_sciproof_using_command export' -s h -l help -d 'show this help message and exit'
-complete -c sciproof -n '__fish_sciproof_using_command export' -l format -d 'in-toto: an unsigned Statement v1 with hashes' -x -a 'in-toto dsse openlineage latex typst ro-crate attestation-card zenodo bundle'
+complete -c sciproof -n '__fish_sciproof_using_command export' -l format -d 'in-toto: an unsigned Statement v1 with hashes' -x -a 'in-toto dsse openlineage latex typst ro-crate attestation-card zenodo bundle requirements dockerfile cff'
 complete -c sciproof -n '__fish_sciproof_using_command export' -l value -d value -x
 complete -c sciproof -n '__fish_sciproof_using_command export' -s o -l output -d 'write here' -r -F
 complete -c sciproof -n '__fish_sciproof_positional export 0' -F
 complete -c sciproof -n '__fish_sciproof_using_command pipeline' -s h -l help -d 'show this help message and exit'
+complete -c sciproof -n '__fish_sciproof_using_command pipeline' -l format -d 'output format' -x -a 'text json markdown mermaid dot'
 complete -c sciproof -n '__fish_sciproof_using_command pipeline' -s q -l quiet -d 'minimal terminal output: suppress banners and step details'
-complete -c sciproof -n '__fish_sciproof_positional pipeline 0' -a verify
+complete -c sciproof -n '__fish_sciproof_positional pipeline 0' -a 'verify graph'
 complete -c sciproof -n '__fish_sciproof_positional pipeline 1' -F
 complete -c sciproof -n '__fish_sciproof_using_command check-policy' -s h -l help -d 'show this help message and exit'
 complete -c sciproof -n '__fish_sciproof_positional check-policy 0' -F
 complete -c sciproof -n '__fish_sciproof_using_command inspect' -s h -l help -d 'show this help message and exit'
+complete -c sciproof -n '__fish_sciproof_using_command inspect' -l audit -d 'compute Reproducibility Readiness Audit score'
+complete -c sciproof -n '__fish_sciproof_using_command inspect' -l json -d 'output audit result as JSON'
 complete -c sciproof -n '__fish_sciproof_positional inspect 0' -F
 complete -c sciproof -n __fish_sciproof_value_output -F

@@ -129,7 +129,8 @@ def describe(manifest: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def inspect_file(path: Path) -> str:
+def _load_manifest_and_sig(path: Path) -> tuple[dict[str, Any], bool]:
+    """Load manifest from a JSON file or bundle ZIP and report whether a .sig file is present."""
     path = Path(path).resolve()
     if zipfile.is_zipfile(path):
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -141,5 +142,189 @@ def inspect_file(path: Path) -> str:
                 candidates = [tmp / "manifest.json"]
             if not candidates:
                 raise ManifestError(f"no manifest found inside bundle: {path}")
-            return describe(load_manifest(candidates[0]))
-    return describe(load_manifest(path))
+            inner = candidates[0]
+            has_sig = (
+                inner.with_name(inner.name + ".sig").is_file()
+                or (tmp / "manifest.json.sig").is_file()
+            )
+            return load_manifest(inner), has_sig
+    has_sig = path.with_name(path.name + ".sig").is_file()
+    return load_manifest(path), has_sig
+
+
+def inspect_file(path: Path) -> str:
+    manifest, _ = _load_manifest_and_sig(path)
+    return describe(manifest)
+
+
+def audit_manifest(path: Path | str) -> dict[str, Any]:
+    """Compute a transparent, rule-based Reproducibility Readiness Audit (0-100)."""
+    manifest_path = Path(path).resolve()
+    manifest, has_sig = _load_manifest_and_sig(manifest_path)
+
+    checks: list[dict[str, Any]] = []
+    recommendations: list[str] = []
+
+    # 1. Inputs declared (15 pts)
+    inputs_ok = bool(manifest.get("inputs"))
+    checks.append(
+        {
+            "id": "inputs_declared",
+            "points": 15 if inputs_ok else 0,
+            "max_points": 15,
+            "passed": inputs_ok,
+            "detail": f"{len(manifest.get('inputs', []))} input(s) declared",
+        }
+    )
+    if not inputs_ok:
+        recommendations.append("Declare input scripts/datasets with --input (+15 pts)")
+
+    # 2. Outputs declared & present (15 pts)
+    outputs = [o for o in manifest.get("outputs", []) if o.get("present", True)]
+    outputs_ok = bool(outputs)
+    checks.append(
+        {
+            "id": "outputs_declared",
+            "points": 15 if outputs_ok else 0,
+            "max_points": 15,
+            "passed": outputs_ok,
+            "detail": f"{len(outputs)} present output(s) declared",
+        }
+    )
+    if not outputs_ok:
+        recommendations.append("Declare output artifacts with --output or --output-numeric (+15)")
+
+    # 3. Clean Git provenance (20 pts: 10 commit + 10 clean tree)
+    git = manifest.get("git")
+    git_pts = 0
+    if git and git.get("commit"):
+        git_pts += 10
+        if not git.get("dirty"):
+            git_pts += 10
+    checks.append(
+        {
+            "id": "clean_git_provenance",
+            "points": git_pts,
+            "max_points": 20,
+            "passed": git_pts == 20,
+            "detail": (
+                "clean git commit recorded"
+                if git_pts == 20
+                else ("git commit recorded (dirty tree)" if git_pts == 10 else "no git repository")
+            ),
+        }
+    )
+    if git_pts == 0:
+        recommendations.append("Run inside a Git repository to record commit provenance (+20 pts)")
+    elif git_pts == 10:
+        recommendations.append("Commit all local changes before capturing to remove dirty state")
+
+    # 4. Cryptographic signature (15 pts)
+    checks.append(
+        {
+            "id": "cryptographic_signature",
+            "points": 15 if has_sig else 0,
+            "max_points": 15,
+            "passed": has_sig,
+            "detail": "detached .sig signature present" if has_sig else "unsigned manifest",
+        }
+    )
+    if not has_sig:
+        recommendations.append(
+            f"Sign the manifest with 'sciproof sign {manifest_path.name} --key <ssh-key>' (+15)"
+        )
+
+    # 5. Environment & dependencies captured (15 pts)
+    env = manifest.get("environment", {})
+    has_deps = bool(manifest.get("dependencies")) or bool(env.get("lockfiles"))
+    has_env_meta = bool(env.get("env_vars")) or bool(env.get("recorded_env"))
+    env_pts = (10 if has_deps else 0) + (5 if has_env_meta else 0)
+    dep_count = len(manifest.get("dependencies", []))
+    env_flag = "yes" if has_env_meta else "no"
+    checks.append(
+        {
+            "id": "environment_captured",
+            "points": env_pts,
+            "max_points": 15,
+            "passed": env_pts == 15,
+            "detail": f"{dep_count} deps, env vars={env_flag}",
+        }
+    )
+    if not has_env_meta:
+        recommendations.append("Capture key runtime variables with --record-env (+5 pts)")
+
+    # 6. Hardware metadata recorded (10 pts)
+    has_hw = bool(env.get("hardware"))
+    checks.append(
+        {
+            "id": "hardware_recorded",
+            "points": 10 if has_hw else 0,
+            "max_points": 10,
+            "passed": has_hw,
+            "detail": "CPU/RAM/GPU hardware recorded" if has_hw else "no hardware metadata",
+        }
+    )
+    if not has_hw:
+        recommendations.append("Re-capture with --record-hardware for compute provenance (+10 pts)")
+
+    # 7. Scientific claims or numeric tolerances (10 pts)
+    has_claims = bool(manifest.get("claims"))
+    has_numeric = any(
+        o.get("compare", {}).get("mode") == "numeric" for o in manifest.get("outputs", [])
+    )
+    sci_ok = has_claims or has_numeric
+    checks.append(
+        {
+            "id": "claims_or_tolerances",
+            "points": 10 if sci_ok else 0,
+            "max_points": 10,
+            "passed": sci_ok,
+            "detail": (
+                f"{len(manifest.get('claims') or [])} claim(s), numeric={has_numeric}"
+                if sci_ok
+                else "no claims or numeric tolerances"
+            ),
+        }
+    )
+    if not sci_ok:
+        recommendations.append("Add --claim or --output-numeric tolerances for quantitative checks")
+
+    score = sum(c["points"] for c in checks)
+    if score >= 90:
+        tier = "Gold (Artifact Evaluation Ready)"
+    elif score >= 70:
+        tier = "Silver (Strong Provenance)"
+    elif score >= 50:
+        tier = "Bronze (Basic Integrity)"
+    else:
+        tier = "Needs Work"
+
+    return {
+        "name": manifest["name"],
+        "manifest": manifest_path.name,
+        "score": score,
+        "max_score": 100,
+        "tier": tier,
+        "checks": checks,
+        "recommendations": recommendations,
+    }
+
+
+def format_audit(audit: dict[str, Any]) -> str:
+    """Format a Reproducibility Readiness Audit as readable terminal text."""
+    lines = [
+        f"SciProof Reproducibility Audit: {safe_text(audit['name'])}",
+        f"  Score: {audit['score']}/{audit['max_score']}  —  {audit['tier']}",
+        "",
+        "Criteria:",
+    ]
+    for c in audit["checks"]:
+        mark = "PASS" if c["passed"] else ("PART" if c["points"] > 0 else "MISS")
+        lines.append(
+            f"  [{mark}] {c['id']:<26} {c['points']:>2}/{c['max_points']:<2}  {c['detail']}"
+        )
+    if audit["recommendations"]:
+        lines += ["", "Actionable Recommendations:"]
+        for rec in audit["recommendations"]:
+            lines.append(f"  - {rec}")
+    return "\n".join(lines)

@@ -59,13 +59,13 @@ const options = {
         "-h", "--help", "--format", "--value", "-o", "--output"
     ],
     pipeline: [
-        "-h", "--help", "-q", "--quiet"
+        "-h", "--help", "--format", "-q", "--quiet"
     ],
     check-policy: [
         "-h", "--help"
     ],
     inspect: [
-        "-h", "--help"
+        "-h", "--help", "--audit", "--json"
     ]
 }
 
@@ -83,11 +83,17 @@ const choices = {
         format: ["text", "json", "markdown", "junit"]
     },
     export: {
-        format: ["in-toto", "dsse", "openlineage", "latex", "typst", "ro-crate", "attestation-card", "zenodo", "bundle"]
+        format: ["in-toto", "dsse", "openlineage", "latex", "typst", "ro-crate", "attestation-card", "zenodo", "bundle", "requirements", "dockerfile", "cff"]
+    },
+    pipeline: {
+        format: ["text", "json", "markdown", "mermaid", "dot"]
     }
 }
 
 # Completion helpers for flag values
+def "nu-complete sciproof pipeline-format" [] {
+    $choices.pipeline.format
+}
 def "nu-complete sciproof verify-format" [] {
     $choices.verify.format
 }
@@ -248,8 +254,10 @@ export extern "sciproof export" [
 ]
 
 export extern "sciproof pipeline" [
+    action: string # Pipeline action (verify, graph)
     pipeline_file: path # Pipeline TOML file
     --help(-h) # Show help
+    --format: string@"nu-complete sciproof pipeline-format" # Output format
     --quiet(-q) # Suppress non-essential output
 ]
 
@@ -261,4 +269,6 @@ export extern "sciproof check-policy" [
 export extern "sciproof inspect" [
     manifest: path # Path to manifest or bundle
     --help(-h) # Show help
+    --audit # Compute Reproducibility Readiness Audit score
+    --json # Output audit result as JSON
 ]
