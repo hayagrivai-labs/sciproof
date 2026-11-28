@@ -223,3 +223,12 @@ Elvish shell has a standalone completion script that completes all subcommands, 
 ```elvish
 eval (slurp < examples/completions/sciproof.elv)
 ```
+
+### Nushell
+
+Nushell (`nu`) has a standalone completion definition with extern signatures, flag descriptions, choices, and file paths. Load it into your current Nushell session or add it to `~/.config/nushell/config.nu`:
+
+```nu
+use examples/completions/sciproof.nu *
+```
+
