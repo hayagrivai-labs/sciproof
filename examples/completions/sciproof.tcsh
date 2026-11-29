@@ -1,4 +1,3 @@
-
 # Tcsh tab completion for sciproof.
 #
 # Completes subcommands, options and fixed values of --format. Other values
@@ -34,10 +33,10 @@
 # These lists mirror src/sciproof/cli.py. tests/test_tcsh_completion.py
 # checks that they stay in sync.
 complete sciproof \
-    'p/1/(capture verify suggest-inputs sign badge record update calibrate diff list export pipeline check-policy inspect -h --help --version -q --quiet)/' \
-    'C/--format=/(--format=text --format=json --format=markdown --format=junit --format=sarif --format=html --format=in-toto --format=dsse --format=openlineage --format=latex --format=typst --format=ro-crate)/' \
-    'C/--/(--allow-nonzero --allowed-signers --atol --check --clean-env --claim --dry-run --exclude --fast --force --format --help --input --inputs --json --key --max-log-bytes --name --note --output --output-numeric --outputs --pass-env --policy --quiet --record-env --record-hardware --recursive --rerun --rtol --runs --save-json --seeds --strict-env --threads --timeout --tolerance --value --yes)/' \
-    'C/-/(-h -q -r -o --)/' \
+    'p/1/(badge calibrate capture check-paper check-policy diff export init inspect list mcp pipeline record sign suggest-inputs update verify -h --help --version -q --quiet)/' \
+    'C/--format=/(--format=text --format=json --format=markdown --format=junit --format=sarif --format=html --format=in-toto --format=dsse --format=openlineage --format=latex --format=typst --format=ro-crate --format=attestation-card --format=bundle --format=cff --format=dockerfile --format=dot --format=mermaid --format=model-card --format=requirements --format=zenodo)/' \
+    'C/--/(--allow-nonzero --allowed-signers --atol --audit --check --claim --clean-env --doctor --dry-run --exclude --fast --force --format --help --input --inputs --json --key --max-log-bytes --merkle --name --note --output --output-numeric --outputs --pass-env --policy --quiet --record-env --record-hardware --recursive --rerun --rtol --runs --save-json --seeds --strict-env --threads --timeout --tolerance --value --yes)/' \
+    'C/-/(-h -o -q -r --)/' \
     'n/--format=/f/' \
-    'n/--format/(text json markdown junit sarif html in-toto dsse openlineage latex typst ro-crate)/' \
-    'n/pipeline/(verify)/'
+    'n/--format/(attestation-card bundle cff dockerfile dot dsse html in-toto json junit latex markdown mermaid model-card openlineage requirements ro-crate sarif text typst zenodo)/' \
+    'n/pipeline/(graph verify)/'

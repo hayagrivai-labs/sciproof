@@ -359,3 +359,221 @@ def test_cli_export_to_stdout_and_to_a_file(project, capsys, tmp_path):
     assert b"\r\n" not in target.read_bytes()  # LF on every system
     assert json.loads(target.read_text())["subject"]
     assert cli.main(["export", "missing.sciproof.json"]) == cli.EXIT_ERROR
+
+
+def test_export_attestation_card(project, capsys):
+    from sciproof.export import to_attestation_card
+
+    project.capture(claims=[("out/result.json", "$.value >= 1")])
+    card = to_attestation_card(project.manifest)
+    assert "# Scientific Attestation Card: exp" in card
+    assert "## 1. Execution Command" in card
+    assert "## 2. Environment & Hardware Provenance" in card
+    assert "## 3. Input Materials (Chain of Custody)" in card
+    assert "## 4. Output Artifacts & Verification Constraints" in card
+    assert "## 5. Verified Scientific Claims" in card
+    assert "## 6. Attestation Statement" in card
+
+    assert cli.main(["export", "exp.sciproof.json", "--format", "attestation-card"]) == cli.EXIT_OK
+    out = capsys.readouterr().out
+    assert "# Scientific Attestation Card: exp" in out
+
+
+def test_export_zenodo(project, capsys):
+    from sciproof.export import to_zenodo
+
+    project.capture()
+    zenodo_dict = to_zenodo(project.manifest)
+    assert "metadata" in zenodo_dict
+    meta = zenodo_dict["metadata"]
+    assert meta["upload_type"] == "dataset"
+    assert "Computational Evidence Manifest: exp" in meta["title"]
+    assert meta["license"] == "CC-BY-4.0"
+    assert "sciproof" in meta["keywords"]
+
+    assert cli.main(["export", "exp.sciproof.json", "--format", "zenodo"]) == cli.EXIT_OK
+    data = json.loads(capsys.readouterr().out)
+    assert data["metadata"]["upload_type"] == "dataset"
+
+
+def test_export_bundle_and_verify(project, capsys, tmp_path):
+    import zipfile
+
+    project.capture()
+    bundle_zip = tmp_path / "exp.bundle.zip"
+    assert (
+        cli.main(["export", "exp.sciproof.json", "--format", "bundle", "-o", str(bundle_zip)])
+        == cli.EXIT_OK
+    )
+    assert f"Wrote {bundle_zip}" in capsys.readouterr().out
+    assert bundle_zip.is_file()
+
+    with zipfile.ZipFile(bundle_zip, "r") as zf:
+        namelist = zf.namelist()
+        assert "manifest.json" in namelist
+        assert "exp.sciproof.json" in namelist
+        assert "README.md" in namelist
+        assert "data.json" in namelist
+        assert "out/exact.txt" in namelist
+
+    # Test inspect bundle
+    assert cli.main(["inspect", str(bundle_zip)]) == cli.EXIT_OK
+    inspect_out = capsys.readouterr().out
+    assert "SciProof manifest: exp" in inspect_out
+
+    # Test verify bundle without rerun
+    assert cli.main(["verify", str(bundle_zip)]) == cli.EXIT_OK
+    verify_out = capsys.readouterr().out
+    assert "RESULT: PASS" in verify_out
+
+    # Test verify bundle with rerun
+    assert cli.main(["verify", str(bundle_zip), "--rerun", "--yes"]) == cli.EXIT_OK
+    rerun_out = capsys.readouterr().out
+    assert "RESULT: PASS" in rerun_out
+
+
+def test_export_requirements_dockerfile_and_cff(project, capsys):
+    project.capture()
+
+    # requirements
+    assert cli.main(["export", "exp.sciproof.json", "--format", "requirements"]) == cli.EXIT_OK
+    req_out = capsys.readouterr().out
+    assert "# Pinned dependencies exported from SciProof manifest: exp" in req_out
+
+    # dockerfile
+    assert cli.main(["export", "exp.sciproof.json", "--format", "dockerfile"]) == cli.EXIT_OK
+    df_out = capsys.readouterr().out
+    assert "FROM python:" in df_out
+    assert "WORKDIR /experiment" in df_out
+    assert "COPY data.json ./data.json" in df_out
+    assert 'CMD ["python"' in df_out
+
+    # cff
+    assert cli.main(["export", "exp.sciproof.json", "--format", "cff"]) == cli.EXIT_OK
+    cff_out = capsys.readouterr().out
+    assert "cff-version: 1.2.0" in cff_out
+    assert 'title: "Computational Experiment Evidence: exp"' in cff_out
+    assert "reproducible-science" in cff_out
+
+
+def test_inspect_reproducibility_audit_text_and_json(project, capsys, tmp_path):
+    project.capture(claims=[("out/result.json", "$.value >= 1")])
+
+    # Text audit
+    assert cli.main(["inspect", "exp.sciproof.json", "--audit"]) == cli.EXIT_OK
+    text_out = capsys.readouterr().out
+    assert "SciProof Reproducibility Audit: exp" in text_out
+    assert "Score:" in text_out
+    assert "inputs_declared" in text_out
+    assert "outputs_declared" in text_out
+
+    # JSON audit
+    assert cli.main(["inspect", "exp.sciproof.json", "--audit", "--json"]) == cli.EXIT_OK
+    audit_data = json.loads(capsys.readouterr().out)
+    assert audit_data["name"] == "exp"
+    assert 0 <= audit_data["score"] <= 100
+    assert audit_data["max_score"] == 100
+    assert len(audit_data["checks"]) == 7
+
+    # Signing boosts score by 15
+    (project.root / "exp.sciproof.json.sig").write_text("dummy-sig", encoding="utf-8")
+    assert cli.main(["inspect", "exp.sciproof.json", "--audit", "--json"]) == cli.EXIT_OK
+    signed_data = json.loads(capsys.readouterr().out)
+    assert signed_data["score"] == audit_data["score"] + 15
+
+    # Works directly on a bundle ZIP too
+    bundle_zip = tmp_path / "exp.bundle.zip"
+    assert (
+        cli.main(["export", "exp.sciproof.json", "--format", "bundle", "-o", str(bundle_zip)])
+        == cli.EXIT_OK
+    )
+    capsys.readouterr()
+    assert cli.main(["inspect", str(bundle_zip), "--audit", "--json"]) == cli.EXIT_OK
+    bundle_audit = json.loads(capsys.readouterr().out)
+    assert bundle_audit["score"] == signed_data["score"]
+
+    # --json without --audit fails cleanly
+    assert cli.main(["inspect", "exp.sciproof.json", "--json"]) == cli.EXIT_ERROR
+
+
+def test_list_html_dashboard_and_merkle_root(project, capsys):
+    project.capture(name="run_a", note="baseline <script>alert(1)</script>")
+    project.capture(name="run_b")
+
+    # Text with --merkle
+    assert cli.main(["list", str(project.root), "--merkle"]) == cli.EXIT_OK
+    txt = capsys.readouterr().out
+    assert "merkle root:" in txt
+
+    # JSON with --merkle
+    assert cli.main(["list", str(project.root), "--check", "--merkle", "--json"]) == cli.EXIT_OK
+    jdata = json.loads(capsys.readouterr().out)
+    assert len(jdata["merkle_root"]) == 64
+    assert all(len(m["manifest_sha256"]) == 64 for m in jdata["manifests"])
+
+    # HTML dashboard with --check and --merkle (verifies XSS escaping too)
+    assert (
+        cli.main(["list", str(project.root), "--check", "--merkle", "--format", "html"])
+        == cli.EXIT_OK
+    )
+    html_out = capsys.readouterr().out
+    assert "<!DOCTYPE html>" in html_out
+    assert "SciProof Experiment Ledger" in html_out
+    assert jdata["merkle_root"] in html_out
+    assert "&lt;script&gt;" in html_out
+    assert "<script>alert(1)</script>" not in html_out
+
+
+def test_diff_html_format(project, capsys):
+    project.capture(name="old")
+    project.capture(name="new", note="changed note")
+
+    # Identical diff in HTML
+    assert cli.main(["diff", "old.sciproof.json", "old.sciproof.json", "--format", "html"]) == 0
+    same_html = capsys.readouterr().out
+    assert "IDENTICAL" in same_html
+    assert "<!DOCTYPE html>" in same_html
+
+    # Different diff in HTML
+    assert cli.main(["diff", "old.sciproof.json", "new.sciproof.json", "--format", "html"]) == 1
+    diff_html = capsys.readouterr().out
+    assert "DIFFERENT" in diff_html
+    assert "changed note" in diff_html
+
+
+def test_inspect_doctor_ready_drift_blocked_and_bundle(project, capsys, tmp_path):
+    project.capture()
+
+    # On the same machine right after capture -> READY
+    assert cli.main(["inspect", "exp.sciproof.json", "--doctor"]) == cli.EXIT_OK
+    doc_txt = capsys.readouterr().out
+    assert "SciProof Environment Doctor: exp" in doc_txt
+    assert "Preflight Status: READY" in doc_txt
+
+    # JSON output
+    assert cli.main(["inspect", "exp.sciproof.json", "--doctor", "--json"]) == cli.EXIT_OK
+    doc_json = json.loads(capsys.readouterr().out)
+    assert doc_json["status"] == "READY"
+    assert doc_json["python"]["status"] == "exact"
+
+    # Bundle ZIP doctor works cleanly
+    bundle_zip = tmp_path / "exp.bundle.zip"
+    assert (
+        cli.main(["export", "exp.sciproof.json", "--format", "bundle", "-o", str(bundle_zip)])
+        == cli.EXIT_OK
+    )
+    capsys.readouterr()
+    assert cli.main(["inspect", str(bundle_zip), "--doctor", "--json"]) == cli.EXIT_OK
+    assert json.loads(capsys.readouterr().out)["status"] == "READY"
+
+    # Mutate recorded dependencies to simulate missing package -> BLOCKED with pip install fix
+    raw = json.loads(project.manifest.read_text(encoding="utf-8"))
+    raw["dependencies"].append({"name": "nonexistent-pkg-xyz", "version": "9.9.9"})
+    project.manifest.write_text(json.dumps(raw, indent=2), encoding="utf-8")
+    assert cli.main(["inspect", "exp.sciproof.json", "--doctor", "--json"]) == cli.EXIT_OK
+    blocked = json.loads(capsys.readouterr().out)
+    assert blocked["status"] == "BLOCKED"
+    assert "pip install nonexistent-pkg-xyz==9.9.9" in blocked["fix_command"]
+
+    # --audit and --doctor cannot be combined
+    assert cli.main(["inspect", "exp.sciproof.json", "--audit", "--doctor"]) == cli.EXIT_ERROR

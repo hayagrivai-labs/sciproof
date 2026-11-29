@@ -10,6 +10,7 @@ changed output, not proof of the cause.
 
 from __future__ import annotations
 
+import html
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -154,6 +155,93 @@ class DiffReport:
         lines.extend(f"- {escape(n, 1000)}" for n in [NOTE, *self.notes])
         lines.append("")
         return "\n".join(lines)
+
+    def to_html(self) -> str:
+        """Render a self-contained visual HTML diff report comparing two manifests."""
+        head = "IDENTICAL" if self.identical else "DIFFERENT"
+        badge_cls = "pass" if self.identical else "changed"
+        sec_blocks: list[str] = []
+        for section in SECTIONS:
+            items = [c for c in self.changes if c.section == section]
+            if not items:
+                continue
+            rows = []
+            for change in items:
+                sym = SYMBOL[change.kind]
+                rows.append(
+                    f'<tr class="kind-{html.escape(change.kind)}">'
+                    f'<td class="sym">{html.escape(sym)}</td>'
+                    f"<td><code>{html.escape(change.subject)}</code></td>"
+                    f"<td>{html.escape(change.message)}</td></tr>"
+                )
+            sec_blocks.append(
+                f'<section class="card"><h2>{html.escape(section.title())} '
+                f'<span class="cnt">{len(items)}</span></h2>'
+                f"<table><tbody>{''.join(rows)}</tbody></table></section>"
+            )
+        if not sec_blocks:
+            sec_blocks.append(
+                '<section class="card empty">No differences recorded between manifests.</section>'
+            )
+        notes_li = "".join(f"<li>{html.escape(n)}</li>" for n in [NOTE, *self.notes])
+        return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SciProof Diff: {html.escape(self.old_name)} -> {html.escape(self.new_name)}</title>
+<style>
+  :root {{ --bg:#0f172a; --card:#1e293b; --text:#e2e8f0; --muted:#94a3b8; --border:#334155; }}
+  @media (prefers-color-scheme: light) {{
+    :root {{ --bg:#f8fafc; --card:#ffffff; --text:#0f172a; --muted:#475569; --border:#e2e8f0; }}
+  }}
+  body {{
+    font-family:system-ui,-apple-system,sans-serif; background:var(--bg);
+    color:var(--text); margin:0; padding:2rem;
+  }}
+  .wrap {{ max-width:1050px; margin:0 auto; }}
+  header {{ display:flex; flex-wrap:wrap; align-items:center; gap:.75rem; margin-bottom:.5rem; }}
+  h1 {{ margin:0; font-size:1.5rem; }}
+  .sub {{ color:var(--muted); margin:0 0 1.5rem; }}
+  .badge {{ padding:.2rem .65rem; border-radius:999px; font-size:.8rem; font-weight:700; }}
+  .badge.pass {{ background:#16a34a22; color:#22c55e; border:1px solid #16a34a55; }}
+  .badge.changed {{ background:#d9770622; color:#f59e0b; border:1px solid #d9770655; }}
+  .card {{
+    background:var(--card); border:1px solid var(--border);
+    border-radius:10px; margin-bottom:1rem; overflow:hidden;
+  }}
+  .card.empty {{ padding:1.25rem; color:var(--muted); }}
+  .card h2 {{
+    margin:0; padding:.75rem 1rem; font-size:1rem; border-bottom:1px solid var(--border);
+    display:flex; justify-content:space-between;
+  }}
+  .cnt {{
+    background:#3b82f622; color:#60a5fa; padding:.1rem .5rem;
+    border-radius:999px; font-size:.8rem;
+  }}
+  table {{ width:100%; border-collapse:collapse; font-size:.9rem; }}
+  td {{ padding:.6rem .9rem; border-bottom:1px solid var(--border); vertical-align:top; }}
+  td.sym {{ width:24px; font-weight:700; text-align:center; font-family:ui-monospace,monospace; }}
+  tr.kind-added td.sym {{ color:#22c55e; background:#16a34a14; }}
+  tr.kind-removed td.sym {{ color:#ef4444; background:#dc262614; }}
+  tr.kind-changed td.sym {{ color:#f59e0b; background:#d9770614; }}
+  code {{ font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.85em; }}
+  footer {{ margin-top:1.5rem; color:var(--muted); font-size:.85rem; }}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>{html.escape(self.old_name)} &rarr; {html.escape(self.new_name)}</h1>
+    <span class="badge {badge_cls}">{head}</span>
+  </header>
+  <p class="sub">{html.escape(self.summary)}</p>
+  {"".join(sec_blocks)}
+  <footer><ul>{notes_li}</ul></footer>
+</div>
+</body>
+</html>
+"""
 
 
 def format_diff_json(report: DiffReport) -> str:

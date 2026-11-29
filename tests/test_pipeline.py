@@ -245,3 +245,150 @@ depends_on = ["step1"]
     assert "chain-of-custody broken" in step2.reason
     assert "INCONCLUSIVE because" in step2.reason
     assert report.status is Status.FAIL
+
+
+def _capture_step(tmp_path: Path, name: str) -> str:
+    """Capture a trivial step that writes <name>.out; return its manifest filename."""
+    out = tmp_path / f"{name}.out"
+    out.write_text(name, encoding="utf-8")
+    res = capture(
+        name=name,
+        argv=["python", "-c", "pass"],
+        base=tmp_path,
+        outputs=[out.name],
+    )
+    return res.manifest_path.name
+
+
+def test_pipeline_self_dependency_raises(tmp_path: Path):
+    manifest = _capture_step(tmp_path, "train")
+    pipeline_toml = tmp_path / "pipeline.toml"
+    pipeline_toml.write_text(
+        f"""[pipeline]
+name = "self_dep"
+
+[[steps]]
+name = "train"
+manifest = "{manifest}"
+depends_on = ["train"]
+""",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(UsageError, match="step 'train' cannot depend on itself"):
+        verify_pipeline(pipeline_toml)
+
+
+def test_pipeline_forward_reference_raises(tmp_path: Path):
+    train_manifest = _capture_step(tmp_path, "train")
+    eval_manifest = _capture_step(tmp_path, "eval")
+    # eval is listed BEFORE train, but depends on it.
+    pipeline_toml = tmp_path / "pipeline.toml"
+    pipeline_toml.write_text(
+        f"""[pipeline]
+name = "forward_ref"
+
+[[steps]]
+name = "eval"
+manifest = "{eval_manifest}"
+depends_on = ["train"]
+
+[[steps]]
+name = "train"
+manifest = "{train_manifest}"
+""",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(UsageError, match="step 'eval' depends on 'train', which has not run yet"):
+        verify_pipeline(pipeline_toml)
+
+
+def test_pipeline_two_step_cycle_raises(tmp_path: Path):
+    a_manifest = _capture_step(tmp_path, "a")
+    b_manifest = _capture_step(tmp_path, "b")
+    pipeline_toml = tmp_path / "pipeline.toml"
+    pipeline_toml.write_text(
+        f"""[pipeline]
+name = "cycle"
+
+[[steps]]
+name = "a"
+manifest = "{a_manifest}"
+depends_on = ["b"]
+
+[[steps]]
+name = "b"
+manifest = "{b_manifest}"
+depends_on = ["a"]
+""",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(UsageError, match="which has not run yet"):
+        verify_pipeline(pipeline_toml)
+
+
+def test_pipeline_graph_mermaid_and_dot_and_formats(tmp_path: Path, capsys):
+    import json
+
+    feat = tmp_path / "features.csv"
+    feat.write_text("x,y\n1,2\n", encoding="utf-8")
+    prep = capture(
+        name="prep",
+        argv=["python", "-c", "pass"],
+        base=tmp_path,
+        outputs=["features.csv"],
+    )
+    model = tmp_path / "model.txt"
+    model.write_text("weights", encoding="utf-8")
+    train = capture(
+        name="train",
+        argv=["python", "-c", "pass"],
+        base=tmp_path,
+        inputs=["features.csv"],
+        outputs=["model.txt"],
+    )
+    pipe = tmp_path / "pipeline.toml"
+    pipe.write_text(
+        f"""[pipeline]
+name = "ml_workflow"
+
+[[steps]]
+name = "prep"
+manifest = "{prep.manifest_path.name}"
+
+[[steps]]
+name = "train"
+manifest = "{train.manifest_path.name}"
+depends_on = ["prep"]
+""",
+        encoding="utf-8",
+    )
+
+    # Mermaid graph (default)
+    assert main(["pipeline", "graph", str(pipe)]) == 0
+    mmd = capsys.readouterr().out
+    assert "flowchart LR" in mmd
+    assert '["prep [PASS]"]:::pass' in mmd
+    assert '["train [PASS]"]:::pass' in mmd
+    assert "features.csv" in mmd
+
+    # Graphviz DOT
+    assert main(["pipeline", "graph", str(pipe), "--format", "dot"]) == 0
+    dot = capsys.readouterr().out
+    assert "digraph sciproof_pipeline" in dot
+    assert "features.csv" in dot
+
+    # Pipeline verify --format json
+    assert main(["pipeline", "verify", str(pipe), "--format", "json"]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["pipeline"] == "ml_workflow"
+    assert data["status"] == "PASS"
+    assert len(data["steps"]) == 2
+
+    # Pipeline verify --format markdown
+    assert main(["pipeline", "verify", str(pipe), "--format", "markdown"]) == 0
+    md = capsys.readouterr().out
+    assert "## SciProof Pipeline: ml_workflow" in md
+    assert "| `train` |" in md

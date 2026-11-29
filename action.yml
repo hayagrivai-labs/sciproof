@@ -11,8 +11,21 @@ branding:
 
 inputs:
   manifest:
-    description: "Path of the .sciproof.json manifest to verify."
-    required: true
+    description: "Path of the .sciproof.json manifest (or .bundle.zip) to verify."
+    required: false
+    default: ""
+  pipeline:
+    description: "Optional path to a pipeline.toml file to verify and render as a Mermaid DAG."
+    default: ""
+  audit:
+    description: "Run 'sciproof inspect --audit' to append the 0-100 Reproducibility Readiness Score."
+    default: "false"
+  comment-pr:
+    description: "Post or update a sticky SciProof verification comment on Pull Requests."
+    default: "false"
+  github-token:
+    description: "GitHub token used when comment-pr is true (needs pull-requests: write)."
+    default: ${{ github.token }}
   rerun:
     description: "Re-execute the recorded command and compare the results (runs the manifest's command)."
     default: "false"
@@ -38,7 +51,7 @@ inputs:
     description: "Optional extras to install with SciProof, for example 'numpy' to compare .npy/.npz outputs."
     default: ""
   version:
-    description: "SciProof version to install, for example 0.6.0 (this action needs 0.3.0 or later). Empty means the latest release."
+    description: "SciProof version to install, for example 0.8.0 (this action needs 0.3.0 or later). Empty means the latest release."
     default: ""
   python-version:
     description: "Python version to set up when install is true. Empty means use the job's existing Python without switching interpreters."
@@ -51,6 +64,9 @@ outputs:
   report:
     description: "Path of the JSON report (schema sciproof.report)."
     value: ${{ steps.verify.outputs.report }}
+  audit-score:
+    description: "0-100 Reproducibility Readiness Score (populated when audit is true)."
+    value: ${{ steps.verify.outputs.audit-score }}
 
 runs:
   using: "composite"
@@ -84,6 +100,8 @@ runs:
       working-directory: ${{ inputs.working-directory }}
       env:
         MANIFEST: ${{ inputs.manifest }}
+        PIPELINE: ${{ inputs.pipeline }}
+        AUDIT: ${{ inputs.audit }}
         RERUN: ${{ inputs.rerun }}
         CLEAN_ENV: ${{ inputs.clean-env }}
         SIGNERS: ${{ inputs.allowed-signers }}
@@ -92,8 +110,10 @@ runs:
         # Inputs reach the shell only through the environment above, never through string
         # interpolation into this script.
         report="${RUNNER_TEMP}/sciproof-report.json"
-        rm -f "$report"
+        md_file="${RUNNER_TEMP}/sciproof-comment.md"
+        rm -f "$report" "$md_file"
         echo "report=$report" >> "$GITHUB_OUTPUT"
+        echo "md_file=$md_file" >> "$GITHUB_OUTPUT"
 
         # This action writes the JSON report with --save-json, which SciProof 0.3.0 introduced.
         if ! sciproof verify --help 2>/dev/null | grep -q -e '--save-json'; then
@@ -101,24 +121,110 @@ runs:
           echo "::error title=SciProof is too old::this version of the action needs SciProof 0.3.0 or later, found $(sciproof --version 2>&1). Leave the 'version' input empty or use 0.3.0 or later."
           exit 3
         fi
-        args=(verify "$MANIFEST" --format markdown --save-json "$report")
-        if [ "$RERUN" = "true" ]; then
-          args+=(--rerun --yes)
-          if [ "$CLEAN_ENV" = "true" ]; then args+=(--clean-env); fi
-        fi
-        if [ -n "$SIGNERS" ]; then args+=(--allowed-signers "$SIGNERS"); fi
-        if [ -n "$POLICY" ]; then args+=(--policy "$POLICY"); fi
 
-        set +e
-        sciproof "${args[@]}" >> "$GITHUB_STEP_SUMMARY"
-        code=$?
-        set -e
+        code=0
+        result=PASS
 
-        result=ERROR
-        if [ -s "$report" ]; then
-          result=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["result"])' "$report" || echo ERROR)
+        if [ -n "$MANIFEST" ]; then
+          args=(verify "$MANIFEST" --format markdown --save-json "$report")
+          if [ "$RERUN" = "true" ]; then
+            args+=(--rerun --yes)
+            if [ "$CLEAN_ENV" = "true" ]; then args+=(--clean-env); fi
+          fi
+          if [ -n "$SIGNERS" ]; then args+=(--allowed-signers "$SIGNERS"); fi
+          if [ -n "$POLICY" ]; then args+=(--policy "$POLICY"); fi
+
+          set +e
+          sciproof "${args[@]}" > "$md_file"
+          code=$?
+          set -e
+
+          cat "$md_file" >> "$GITHUB_STEP_SUMMARY"
+
+          result=ERROR
+          if [ -s "$report" ]; then
+            result=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["result"])' "$report" || echo ERROR)
+          fi
+
+          if [ "$AUDIT" = "true" ]; then
+            audit_json="${RUNNER_TEMP}/sciproof-audit.json"
+            if sciproof inspect "$MANIFEST" --audit --json > "$audit_json" 2>/dev/null; then
+              score=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["score"])' "$audit_json")
+              tier=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["tier"])' "$audit_json")
+              echo "audit-score=$score" >> "$GITHUB_OUTPUT"
+              {
+                echo ""
+                echo "### Reproducibility Readiness Audit: **${score}/100** (${tier})"
+              } | tee -a "$md_file" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
+        elif [ -n "$PIPELINE" ]; then
+          set +e
+          sciproof pipeline verify "$PIPELINE" --format markdown > "$md_file"
+          code=$?
+          set -e
+          {
+            echo ""
+            echo "### Pipeline Lineage DAG"
+            echo '```mermaid'
+            sciproof pipeline graph "$PIPELINE" --format mermaid || true
+            echo '```'
+          } >> "$md_file"
+          cat "$md_file" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$code" -eq 0 ]; then result=PASS; elif [ "$code" -eq 1 ]; then result=FAIL; elif [ "$code" -eq 2 ]; then result=INCONCLUSIVE; else result=ERROR; fi
+        else
+          set +e
+          sciproof list -r --check --merkle --format markdown > "$md_file"
+          code=$?
+          set -e
+          cat "$md_file" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$code" -eq 0 ]; then result=PASS; elif [ "$code" -eq 1 ]; then result=FAIL; elif [ "$code" -eq 2 ]; then result=INCONCLUSIVE; else result=ERROR; fi
         fi
+
         echo "result=$result" >> "$GITHUB_OUTPUT"
         echo "SciProof result: $result (exit status $code)"
-        # 0 = PASS, 1 = FAIL, 2 = INCONCLUSIVE, 3 = error: the step fails unless it is a PASS
         exit "$code"
+
+    - name: Comment on Pull Request
+      if: always() && inputs.comment-pr == 'true' && github.event_name == 'pull_request'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        REPO: ${{ github.repository }}
+        MD_FILE: ${{ steps.verify.outputs.md_file }}
+      run: |
+        if [ -z "$PR_NUMBER" ] || [ ! -s "$MD_FILE" ]; then exit 0; fi
+        python - <<'PY'
+        import json, os, urllib.request
+
+        token = os.environ["GH_TOKEN"]
+        repo = os.environ["REPO"]
+        pr = os.environ["PR_NUMBER"]
+        marker = "<!-- sciproof-pr-comment -->"
+        body_md = open(os.environ["MD_FILE"], encoding="utf-8").read().strip()
+        footer = "\n\n---\n*Cryptographically verified by [SciProof](https://github.com/hayagrivai-labs/sciproof)*"
+        full_body = f"{marker}\n{body_md}{footer}"
+
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "Accept": "application/vnd.github+json",
+            "User-Agent": "sciproof-action",
+        }
+        list_url = f"https://api.github.com/repos/{repo}/issues/{pr}/comments?per_page=100"
+        req = urllib.request.Request(list_url, headers=headers)
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            comments = json.loads(resp.read().decode("utf-8"))
+
+        existing_id = next((c["id"] for c in comments if marker in (c.get("body") or "")), None)
+        payload = json.dumps({"body": full_body}).encode("utf-8")
+        if existing_id:
+            url = f"https://api.github.com/repos/{repo}/issues/comments/{existing_id}"
+            method = "PATCH"
+        else:
+            url = f"https://api.github.com/repos/{repo}/issues/{pr}/comments"
+            method = "POST"
+        write_req = urllib.request.Request(url, data=payload, headers=headers, method=method)
+        with urllib.request.urlopen(write_req, timeout=20):
+            pass
+        PY

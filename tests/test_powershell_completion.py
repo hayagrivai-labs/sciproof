@@ -113,7 +113,7 @@ def test_powershell_completes_subcommands_options_and_choices(tmp_path):
     assert completions["sciproof verify --fo"] == ["--format"]
     assert sorted(completions["sciproof verify --format j"]) == ["json", "junit"]
     assert completions["sciproof verify --format=ht"] == ["--format=html"]
-    assert completions["sciproof pipeline "] == ["verify"]
+    assert sorted(completions["sciproof pipeline "]) == ["graph", "verify"]
     assert "ro-crate" in completions["sciproof export --value a b c --format "]
     assert completions["sciproof capture --claim x y --for"] == ["--force"]
     assert completions["sciproof capture --name n -- python --"] == []

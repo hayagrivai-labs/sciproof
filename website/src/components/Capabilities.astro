@@ -1,0 +1,99 @@
+---
+import { BASE } from '../../site.config.mjs';
+---
+
+<section class="lp-section cap-section" id="v08-features">
+  <div class="lp-wrap">
+    <p class="cap-eyebrow">New in SciProof v0.8.0</p>
+    <h2>Built for Modern Research, CI Pipelines &amp; AI Agents</h2>
+    <p class="cap-lead">
+      Everything below ships in pure Python standard library with zero runtime dependencies.
+    </p>
+
+    <div class="cap-grid">
+      <article class="cap-card">
+        <h3>MCP Server for AI Agents</h3>
+        <p>
+          Run <code>sciproof mcp</code> to connect Claude Desktop, Cursor, or Antigravity to 7
+          strictly read-only cryptographic verification tools — stopping AI agents from
+          hallucinating benchmark numbers.
+        </p>
+      </article>
+
+      <article class="cap-card">
+        <h3>Paper-to-Proof Linter</h3>
+        <p>
+          <code>sciproof check-paper paper.tex exp.sciproof.json</code> scans LaTeX, Markdown, and
+          Typst manuscripts and flags any printed metric that drifts from verified experiment
+          outputs.
+        </p>
+      </article>
+
+      <article class="cap-card">
+        <h3>Zero-Install Browser Verifier</h3>
+        <p>
+          Drop any <code>.sciproof.json</code> and artifacts into our
+          <a href={`${BASE}/verify/`}>client-side Web Crypto verifier</a> to check SHA-256 digests
+          and compute a 0–100 Reproducibility Audit Score right in the browser.
+        </p>
+      </article>
+
+      <article class="cap-card">
+        <h3>Portable Bundles &amp; Merkle Ledgers</h3>
+        <p>
+          Package complete replication archives with <code>--format bundle</code> (verified directly
+          without unpacking) and prove whole-directory integrity via
+          <code>sciproof list --merkle --format html</code>.
+        </p>
+      </article>
+
+      <article class="cap-card">
+        <h3>Audit Score &amp; Live Machine Doctor</h3>
+        <p>
+          Run <code>sciproof inspect --audit</code> for a transparent 0–100 Gold/Silver/Bronze
+          score, or <code>--doctor</code> to detect Python/OS/package drift and get a copy-paste
+          <code>pip install</code> fix.
+        </p>
+      </article>
+
+      <article class="cap-card">
+        <h3>Publishing &amp; Pipeline DAGs</h3>
+        <p>
+          Export HuggingFace <code>model-card</code>, <code>attestation-card</code>,
+          <code>zenodo</code>, <code>cff</code>, <code>dockerfile</code>, and render multi-step
+          pipelines as Mermaid or Graphviz DOT via <code>sciproof pipeline graph</code>.
+        </p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<style>
+  .cap-section { padding: 3.5rem 0; }
+  .cap-eyebrow {
+    font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
+    font-size: 0.8rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #3fcf8e;
+    margin: 0 0 0.5rem;
+  }
+  .cap-lead { max-width: 64ch; opacity: 0.82; margin: 0.5rem 0 2rem; }
+  .cap-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 1.1rem;
+  }
+  .cap-card {
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    border-radius: 12px;
+    padding: 1.2rem 1.3rem;
+    background: rgba(148, 163, 184, 0.04);
+  }
+  .cap-card h3 { margin: 0 0 0.5rem; font-size: 1.05rem; }
+  .cap-card p { margin: 0; font-size: 0.92rem; line-height: 1.55; opacity: 0.86; }
+  .cap-card code {
+    font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
+    font-size: 0.84em;
+  }
+</style>

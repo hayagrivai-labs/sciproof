@@ -77,8 +77,14 @@ report, and `report.signature` holds its outcome ([Signing](SIGNING.md)).
 ### `list_manifests(directory, *, recursive=False, check=False) -> list[Entry]`
 
 The manifests in a directory, newest first, optionally verified (integrity only);
-`export_in_toto(manifest_path) -> dict` returns the manifest as an in-toto Statement and
-`export_openlineage(manifest_path) -> list[dict]` as OpenLineage run events
+`export_in_toto(manifest_path) -> dict` returns the manifest as an in-toto Statement,
+`export_dsse(manifest_path) -> dict` as a DSSE envelope,
+`export_ro_crate(manifest_path) -> dict` as an RO-Crate,
+`export_openlineage(manifest_path) -> list[dict]` as OpenLineage run events,
+`export_typst(manifest_path) -> str` as Typst variables,
+`export_attestation_card(manifest_path) -> str` as a Markdown attestation card,
+`export_zenodo(manifest_path) -> dict` as Zenodo deposition metadata, and
+`export_bundle(manifest_path, output_path=None) -> Path` as a portable ZIP archive
 ([Listing and exporting](LIST_AND_EXPORT.md)).
 
 ### `load_manifest(path) -> dict`

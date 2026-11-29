@@ -19,6 +19,7 @@ import math
 import os
 import shutil
 import tempfile
+import zipfile
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -838,6 +839,35 @@ def verify(
     report as a check; an invalid policy is an error before anything else happens. Raises
     ``ManifestError`` for an unreadable or invalid manifest.
     """
+    manifest_path = Path(manifest_path).resolve()
+    if zipfile.is_zipfile(manifest_path):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp = Path(tmpdir)
+            with zipfile.ZipFile(manifest_path, "r") as zf:
+                zf.extractall(tmp)
+            candidates = list(tmp.glob("*.sciproof.json"))
+            if not candidates and (tmp / "manifest.json").is_file():
+                candidates = [tmp / "manifest.json"]
+            if not candidates:
+                from sciproof.errors import ManifestError
+
+                raise ManifestError(f"no manifest found inside bundle: {manifest_path}")
+            inner_manifest = candidates[0]
+            report = verify(
+                inner_manifest,
+                rerun=rerun,
+                assume_yes=assume_yes,
+                strict_env=strict_env,
+                timeout=timeout,
+                confirm=confirm,
+                clean_env=clean_env,
+                pass_env=pass_env,
+                allowed_signers=allowed_signers,
+                policy=policy,
+            )
+            report.manifest_path = manifest_path
+            return report
+
     loaded = load_policy(policy) if policy is not None else None
     report, manifest = _verify(
         manifest_path,

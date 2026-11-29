@@ -16,7 +16,7 @@
 # tests/test_bash_completion.py checks that they stay in sync.
 
 _sciproof_subcommands() {
-    echo "capture verify suggest-inputs sign badge record update calibrate diff list export pipeline check-policy inspect"
+    echo "capture verify suggest-inputs sign badge record update calibrate diff list export pipeline check-policy inspect check-paper init mcp"
 }
 
 # Options that take no value. An empty first argument means "before the subcommand".
@@ -32,10 +32,13 @@ _sciproof_flags() {
         update) echo "-h --help --yes --dry-run" ;;
         calibrate) echo "-h --help --yes --json -q --quiet" ;;
         diff) echo "-h --help --json -q --quiet" ;;
-        list) echo "-h --help -r --recursive --check --json" ;;
+        list) echo "-h --help -r --recursive --check --merkle --json" ;;
         export) echo "-h --help" ;;
         pipeline) echo "-h --help -q --quiet" ;;
-        check-policy | inspect) echo "-h --help" ;;
+        check-policy | mcp) echo "-h --help" ;;
+        inspect) echo "-h --help --audit --doctor --json" ;;
+        check-paper) echo "-h --help --json" ;;
+        init) echo "-h --help --force --dry-run" ;;
     esac
 }
 
@@ -53,6 +56,8 @@ _sciproof_valued() {
         diff) echo "--format" ;;
         list) echo "--format" ;;
         export) echo "--format --value -o --output" ;;
+        pipeline) echo "--format" ;;
+        check-paper) echo "--rtol --atol --format" ;;
     esac
 }
 
@@ -70,9 +75,11 @@ _sciproof_choices() {
     case "$1:$2" in
         verify:--format) echo "text json markdown junit sarif html" ;;
         calibrate:--format) echo "text json" ;;
-        diff:--format) echo "text json markdown" ;;
-        list:--format) echo "text json markdown junit" ;;
-        export:--format) echo "in-toto dsse openlineage latex typst ro-crate" ;;
+        diff:--format) echo "text json markdown html" ;;
+        list:--format) echo "text json markdown junit html" ;;
+        export:--format) echo "in-toto dsse openlineage latex typst ro-crate attestation-card zenodo bundle requirements dockerfile cff model-card" ;;
+        pipeline:--format) echo "text json markdown mermaid dot" ;;
+        check-paper:--format) echo "text json markdown" ;;
     esac
 }
 
@@ -128,7 +135,7 @@ _sciproof() {
     if [[ -z "$command" ]]; then
         COMPREPLY=($(compgen -W "$(_sciproof_subcommands)" -- "$cur"))
     elif [[ "$command" == "pipeline" && $positionals -eq 0 ]]; then
-        COMPREPLY=($(compgen -W "verify" -- "$cur"))
+        COMPREPLY=($(compgen -W "verify graph" -- "$cur"))
     fi
     # Manifests, directories and other paths: no results, so -o default completes file names.
     return 0

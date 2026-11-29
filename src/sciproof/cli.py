@@ -30,12 +30,32 @@ from sciproof.calibrate import calibrate
 from sciproof.capture import DEFAULT_ATOL, DEFAULT_MAX_LOG_BYTES, DEFAULT_RTOL, capture
 from sciproof.diffmanifests import diff_manifests, format_diff_json
 from sciproof.errors import CommandFailed, ConfirmationRequired, SciProofError, UsageError
-from sciproof.export import format_dsse, format_in_toto, format_openlineage, format_ro_crate
+from sciproof.export import (
+    export_bundle,
+    format_dsse,
+    format_in_toto,
+    format_openlineage,
+    format_ro_crate,
+    format_zenodo,
+    to_attestation_card,
+    to_cff,
+    to_dockerfile,
+    to_model_card,
+    to_requirements,
+)
 from sciproof.html_report import format_report_html
-from sciproof.inspect_manifest import inspect_file
+from sciproof.init_project import init_project
+from sciproof.inspect_manifest import (
+    audit_manifest,
+    doctor_manifest,
+    format_audit,
+    format_doctor,
+    inspect_file,
+)
 from sciproof.junit import list_junit, report_junit
 from sciproof.latex import to_latex
 from sciproof.ledger import (
+    format_html,
     format_json,
     format_markdown,
     format_text,
@@ -43,7 +63,9 @@ from sciproof.ledger import (
     worst_verdict,
 )
 from sciproof.manifest import load_manifest
-from sciproof.pipeline import verify_pipeline
+from sciproof.mcp_server import serve_stdio
+from sciproof.paper_check import check_paper
+from sciproof.pipeline import pipeline_to_dot, pipeline_to_mermaid, verify_pipeline
 from sciproof.policy import POLICY_VERSION, load_policy
 from sciproof.record import record
 from sciproof.sarif import format_report_sarif
@@ -551,7 +573,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
     dif.add_argument("--json", action="store_true", help="same as --format json")
 
-    dif.add_argument("--format", choices=("text", "json", "markdown"), default=None)
+    dif.add_argument("--format", choices=("text", "json", "markdown", "html"), default=None)
 
     dif.add_argument(
         "-q",
@@ -577,9 +599,17 @@ def _build_parser() -> argparse.ArgumentParser:
 
     lst.add_argument("--check", action="store_true", help="verify every manifest (integrity only)")
 
+    lst.add_argument(
+        "--merkle",
+        action="store_true",
+        help="compute and include a deterministic SHA-256 Merkle root over all valid manifests",
+    )
+
     lst.add_argument("--json", action="store_true", help="same as --format json")
 
-    lst.add_argument("--format", choices=("text", "json", "markdown", "junit"), default=None)
+    lst.add_argument(
+        "--format", choices=("text", "json", "markdown", "junit", "html"), default=None
+    )
 
     exp = sub.add_parser(
         "export",
@@ -594,12 +624,30 @@ def _build_parser() -> argparse.ArgumentParser:
 
     exp.add_argument(
         "--format",
-        choices=("in-toto", "dsse", "openlineage", "latex", "typst", "ro-crate"),
+        choices=(
+            "in-toto",
+            "dsse",
+            "openlineage",
+            "latex",
+            "typst",
+            "ro-crate",
+            "attestation-card",
+            "zenodo",
+            "bundle",
+            "requirements",
+            "dockerfile",
+            "cff",
+            "model-card",
+        ),
         default="in-toto",
         help="in-toto: an unsigned Statement v1 with hashes; dsse: in-toto Statement wrapped "
         "in a DSSE envelope ready for signing (Cosign/Sigstore); openlineage: START and "
         "COMPLETE/FAIL run events; latex: LaTeX macros; typst: Typst variables (#let); "
-        "ro-crate: RO-Crate metadata JSON-LD",
+        "ro-crate: RO-Crate metadata JSON-LD; attestation-card: publication-ready Markdown card; "
+        "zenodo: Zenodo deposition metadata JSON; "
+        "bundle: self-contained ZIP archive with manifest and artifacts; "
+        "requirements: pinned requirements.txt; dockerfile: reproducible Dockerfile; "
+        "cff: GitHub CITATION.cff metadata; model-card: HuggingFace Model Card",
     )
 
     exp.add_argument(
@@ -619,16 +667,27 @@ def _build_parser() -> argparse.ArgumentParser:
 
     pip = sub.add_parser(
         "pipeline",
-        help="verify multi-step pipeline DAG and chain of custody",
+        help="verify or graph a multi-step pipeline DAG and chain of custody",
         description=(
-            "Verify all steps of a multi-stage scientific pipeline declared in a TOML file. "
-            "Checks integrity of each step's manifest and verifies chain-of-custody between steps."
+            "Verify all steps of a multi-stage scientific pipeline declared in a TOML file, "
+            "or export its lineage DAG as Mermaid or Graphviz DOT."
         ),
     )
 
-    pip.add_argument("action", choices=("verify",), help="pipeline action (verify)")
+    pip.add_argument(
+        "action",
+        choices=("verify", "graph"),
+        help="pipeline action: verify (check chain-of-custody) or graph (render DAG)",
+    )
 
     pip.add_argument("pipeline_file", type=Path, help="path to pipeline TOML configuration")
+
+    pip.add_argument(
+        "--format",
+        choices=("text", "json", "markdown", "mermaid", "dot"),
+        default=None,
+        help="output format (verify: text/json/markdown; graph: mermaid/dot)",
+    )
 
     pip.add_argument(
         "-q",
@@ -648,6 +707,48 @@ def _build_parser() -> argparse.ArgumentParser:
     ins = sub.add_parser("inspect", help="show a readable summary; never executes anything")
 
     ins.add_argument("manifest", type=Path)
+
+    ins.add_argument(
+        "--audit",
+        action="store_true",
+        help="compute a 0-100 Reproducibility Readiness Audit score and recommendations",
+    )
+
+    ins.add_argument(
+        "--doctor",
+        action="store_true",
+        help="compare recorded environment against the current machine (executes nothing)",
+    )
+
+    ins.add_argument(
+        "--json",
+        action="store_true",
+        help="with --audit or --doctor: output the result as JSON",
+    )
+
+    chp = sub.add_parser(
+        "check-paper",
+        help="verify numbers annotated in a LaTeX/Markdown/Typst paper against a manifest",
+    )
+    chp.add_argument("paper", type=Path, help="path to paper (.tex, .md, .typ)")
+    chp.add_argument("manifest", type=Path, help="path to .sciproof.json manifest")
+    chp.add_argument("--rtol", type=float, default=1e-3, help="relative tolerance (default 1e-3)")
+    chp.add_argument("--atol", type=float, default=1e-6, help="absolute tolerance (default 1e-6)")
+    chp.add_argument("--json", action="store_true", help="same as --format json")
+    chp.add_argument("--format", choices=("text", "json", "markdown"), default=None)
+
+    ini = sub.add_parser(
+        "init",
+        help="scaffold starter sciproof.policy.toml and GitHub Actions workflow in a project",
+    )
+    ini.add_argument("directory", nargs="?", type=Path, default=Path("."))
+    ini.add_argument("--force", action="store_true", help="overwrite existing starter files")
+    ini.add_argument("--dry-run", action="store_true", help="show what would be created")
+
+    sub.add_parser(
+        "mcp",
+        help="run the read-only Model Context Protocol (MCP) JSON-RPC server over stdio",
+    )
 
     return parser
 
@@ -835,7 +936,6 @@ def _run_check_policy(args: argparse.Namespace) -> int:
 
 
 def _run_list(args: argparse.Namespace) -> int:
-
     output_format = _report_format(args)
 
     entries = list_manifests(args.directory, recursive=args.recursive, check=args.check)
@@ -843,10 +943,13 @@ def _run_list(args: argparse.Namespace) -> int:
     if output_format == "junit":
         print(list_junit(entries), end="")
 
+    elif output_format == "html":
+        print(format_html(entries, args.check, merkle=args.merkle), end="")
+
     else:
         printer = {"json": format_json, "markdown": format_markdown}.get(output_format, format_text)
 
-        print(printer(entries, args.check))
+        print(printer(entries, args.check, merkle=args.merkle))
 
     if not args.check:
         return EXIT_OK
@@ -869,9 +972,13 @@ def _write_user_file(path: Path, text: str) -> None:
 
 
 def _run_export(args: argparse.Namespace) -> int:
-
     if args.value and args.format not in ("latex", "typst"):
         raise UsageError("--value is only used with --format latex or --format typst")
+
+    if args.format == "bundle":
+        out = export_bundle(args.manifest, args.output)
+        print(f"Wrote {out}")
+        return EXIT_OK
 
     if args.format == "latex":
         values = [(name, out, loc) for name, out, loc in args.value] if args.value else None
@@ -880,6 +987,24 @@ def _run_export(args: argparse.Namespace) -> int:
     elif args.format == "typst":
         values = [(name, out, loc) for name, out, loc in args.value] if args.value else None
         text = to_typst(args.manifest, values)
+
+    elif args.format == "attestation-card":
+        text = to_attestation_card(args.manifest)
+
+    elif args.format == "zenodo":
+        text = format_zenodo(args.manifest)
+
+    elif args.format == "requirements":
+        text = to_requirements(args.manifest)
+
+    elif args.format == "dockerfile":
+        text = to_dockerfile(args.manifest)
+
+    elif args.format == "cff":
+        text = to_cff(args.manifest)
+
+    elif args.format == "model-card":
+        text = to_model_card(args.manifest)
 
     elif args.format == "dsse":
         text = format_dsse(args.manifest)
@@ -903,8 +1028,31 @@ def _run_export(args: argparse.Namespace) -> int:
 
 
 def _run_pipeline(args: argparse.Namespace) -> int:
+    fmt = args.format
+    if args.action == "graph":
+        graph_fmt = fmt or "mermaid"
+        if graph_fmt == "mermaid":
+            print(pipeline_to_mermaid(args.pipeline_file), end="")
+            return EXIT_OK
+        if graph_fmt == "dot":
+            print(pipeline_to_dot(args.pipeline_file), end="")
+            return EXIT_OK
+        raise UsageError(
+            f"pipeline graph only supports --format mermaid or dot (got {graph_fmt!r})"
+        )
+
+    verify_fmt = fmt or "text"
+    if verify_fmt not in ("text", "json", "markdown"):
+        raise UsageError(
+            f"pipeline verify only supports --format text, json, or markdown (got {verify_fmt!r})"
+        )
+
     report = verify_pipeline(args.pipeline_file)
-    if getattr(args, "quiet", False):
+    if verify_fmt == "json":
+        print(report.to_json(), end="")
+    elif verify_fmt == "markdown":
+        print(report.to_markdown(), end="")
+    elif getattr(args, "quiet", False):
         print(f"RESULT: {report.status.value}")
         if report.status is not Status.PASS:
             print(report.to_text(), file=sys.stderr)
@@ -913,6 +1061,53 @@ def _run_pipeline(args: argparse.Namespace) -> int:
     return {Status.PASS: EXIT_OK, Status.FAIL: EXIT_FAIL, Status.INCONCLUSIVE: EXIT_INCONCLUSIVE}[
         report.status
     ]
+
+
+def _run_inspect(args: argparse.Namespace) -> int:
+    if args.audit and args.doctor:
+        raise UsageError("--audit and --doctor cannot be combined")
+    if args.json and not (args.audit or args.doctor):
+        raise UsageError("--json on 'inspect' requires --audit or --doctor")
+    if args.audit:
+        result = audit_manifest(args.manifest)
+        if args.json:
+            print(json.dumps(result, indent=2))
+        else:
+            print(format_audit(result))
+        return EXIT_OK
+    if args.doctor:
+        result = doctor_manifest(args.manifest)
+        if args.json:
+            print(json.dumps(result, indent=2))
+        else:
+            print(format_doctor(result))
+        return EXIT_OK
+    print(inspect_file(args.manifest))
+    return EXIT_OK
+
+
+def _run_check_paper(args: argparse.Namespace) -> int:
+    output_format = _report_format(args)
+    report = check_paper(args.paper, args.manifest, rtol=args.rtol, atol=args.atol)
+    if output_format == "json":
+        print(report.to_json(), end="")
+    elif output_format == "markdown":
+        print(report.to_markdown(), end="")
+    else:
+        print(report.to_text())
+    return {Status.PASS: EXIT_OK, Status.FAIL: EXIT_FAIL, Status.INCONCLUSIVE: EXIT_INCONCLUSIVE}[
+        report.status
+    ]
+
+
+def _run_init(args: argparse.Namespace) -> int:
+    result = init_project(args.directory, force=args.force, dry_run=args.dry_run)
+    print(result.to_text())
+    return EXIT_OK
+
+
+def _run_mcp() -> int:
+    return serve_stdio()
 
 
 def _run_sign(args: argparse.Namespace) -> int:
@@ -1186,6 +1381,9 @@ def _run_diff(args: argparse.Namespace) -> int:
     elif output_format == "markdown":
         print(report.to_markdown())
 
+    elif output_format == "html":
+        print(report.to_html(), end="")
+
     elif getattr(args, "quiet", False):
         print("RESULT: IDENTICAL" if report.identical else "RESULT: DIFFERENT")
 
@@ -1331,9 +1529,16 @@ def main(argv: list[str] | None = None) -> int:
         if args.command_name == "pipeline":
             return _run_pipeline(args)
 
-        print(inspect_file(args.manifest))
+        if args.command_name == "check-paper":
+            return _run_check_paper(args)
 
-        return EXIT_OK
+        if args.command_name == "init":
+            return _run_init(args)
+
+        if args.command_name == "mcp":
+            return _run_mcp()
+
+        return _run_inspect(args)
 
     except SciProofError as exc:
         print(f"error: {safe_text(str(exc), 2000)}", file=sys.stderr)

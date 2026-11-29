@@ -185,7 +185,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: hayagrivai-labs/sciproof@v0.7.0
+      - uses: hayagrivai-labs/sciproof@v0.8.0
         with:
           manifest: fit.sciproof.json
           version: "0.6.0"

@@ -88,15 +88,70 @@ Verifies the integrity of every individual step's manifest and enforces cross-st
 
 ### `export`
 
-Export a manifest to other metadata specifications or typesetting variables:
+Export a manifest to other metadata specifications, publishing cards, containers, or bundles:
 
 ```bash
-sciproof export baseline.sciproof.json --format in-toto        # in-toto v1 Statement
-sciproof export baseline.sciproof.json --format dsse           # in-toto wrapped in DSSE envelope
-sciproof export baseline.sciproof.json --format ro-crate       # RO-Crate 1.1 Process Run Crate JSON-LD
-sciproof export baseline.sciproof.json --format openlineage    # OpenLineage run events
-sciproof export baseline.sciproof.json --format typst -o val.typ  # Typst #let variables
-sciproof export baseline.sciproof.json --format latex -o num.tex  # LaTeX \newcommand macros
+sciproof export baseline.sciproof.json --format in-toto          # in-toto v1 Statement
+sciproof export baseline.sciproof.json --format dsse             # in-toto wrapped in DSSE envelope
+sciproof export baseline.sciproof.json --format ro-crate         # RO-Crate 1.1 Process Run Crate JSON-LD
+sciproof export baseline.sciproof.json --format openlineage      # OpenLineage run events
+sciproof export baseline.sciproof.json --format typst -o val.typ # Typst #let variables
+sciproof export baseline.sciproof.json --format latex -o num.tex # LaTeX \newcommand macros
+sciproof export baseline.sciproof.json --format attestation-card # Publication Markdown Attestation Card
+sciproof export baseline.sciproof.json --format model-card       # HuggingFace Model Card (YAML model-index)
+sciproof export baseline.sciproof.json --format zenodo           # Zenodo Deposition API JSON
+sciproof export baseline.sciproof.json --format cff              # GitHub CITATION.cff v1.2.0
+sciproof export baseline.sciproof.json --format requirements     # Pinned requirements.txt
+sciproof export baseline.sciproof.json --format dockerfile       # Reproducible Dockerfile
+sciproof export baseline.sciproof.json --format bundle -o exp.bundle.zip # Self-contained ZIP bundle
+```
+
+### `inspect` (Audit & Live Environment Doctor)
+
+Inspect a manifest or `.bundle.zip` without executing anything:
+
+```bash
+sciproof inspect baseline.sciproof.json          # Human-readable provenance summary
+sciproof inspect baseline.sciproof.json --audit  # 0-100 Reproducibility Readiness Audit score
+sciproof inspect baseline.sciproof.json --doctor # Compare recorded env vs live machine + pip fix
+sciproof inspect exp.bundle.zip --audit --json   # Works directly on portable ZIP bundles
+```
+
+### `check-paper`
+
+Verify that numbers cited in a LaTeX (`.tex`), Markdown (`.md`), or Typst (`.typ`) manuscript match cryptographically verified outputs:
+
+```bash
+sciproof check-paper paper.tex baseline.sciproof.json
+sciproof check-paper paper.md baseline.sciproof.json --format markdown
+```
+
+### `init`
+
+Scaffold a valid `sciproof.policy.toml` and `.github/workflows/sciproof.yml` in one command:
+
+```bash
+sciproof init
+sciproof init --dry-run
+```
+
+### `mcp`
+
+Run the zero-dependency, strictly read-only Model Context Protocol (MCP) JSON-RPC 2.0 stdio server for AI coding and research agents (Claude Desktop, Cursor, Antigravity, VS Code Copilot):
+
+```bash
+sciproof mcp
+```
+
+```json
+{
+  "mcpServers": {
+    "sciproof": {
+      "command": "sciproof",
+      "args": ["mcp"]
+    }
+  }
+}
 ```
 
 
@@ -170,6 +225,24 @@ python -m pip install "sciproof[completion]"
 eval "$(register-python-argcomplete sciproof)"
 ```
 
+### Zsh
+
+Zsh has a standalone definition, `examples/completions/_sciproof`, with descriptions for the
+current subcommands and options, fixed choices, and file/directory completion. It needs no
+optional Python package and does not execute SciProof while completing. Add its directory to
+`fpath` **before** running `compinit` in `~/.zshrc` (replace the example with your checkout path):
+
+```zsh
+fpath=(/path/to/sciproof/examples/completions $fpath)
+autoload -Uz compinit
+compinit
+```
+
+Start a new Zsh session, then try `sciproof ver<Tab>` or `sciproof verify --format j<Tab>`.
+Alternatively, copy `_sciproof` into a directory already on your `fpath` before `compinit` runs.
+After `capture`, `record`, or `suggest-inputs` options, the command being recorded uses Zsh's
+normal command completion, including after `--`.
+
 ### PowerShell
 
 PowerShell (Windows PowerShell 5.1 and PowerShell 7+) has its own completion script that needs no
@@ -201,3 +274,33 @@ Tcsh completion rules cannot tell which subcommand an option belongs to, so afte
 - A global option before the subcommand is not followed by subcommand completion. For example, `sciproof -q ver<Tab>` does not complete the subcommand.
 - `capture`, `record` and `suggest-inputs` take the command to run after `--`. The script does not complete command names there because static Tcsh rules cannot distinguish that separator from an option. Later words use file-name completion, and words starting with a dash are completed as `sciproof` options.
 - The rule that completes `verify` after `pipeline` matches the beginning of the previous word. After a file whose name begins with `pipeline` (for example, `pipeline.toml`), the next word may therefore complete as `verify` instead of a file name.
+### Fish
+
+Fish has a standalone script that needs no optional Python package. Load it in the current
+session:
+
+```fish
+source examples/completions/sciproof.fish
+```
+
+To load it automatically, copy `sciproof.fish` into `~/.config/fish/completions/` (or your Fish
+configuration directory's `completions/` folder). It completes the current subcommands, their
+options, fixed choices such as `--format`, and file/directory arguments. After `capture`,
+`record`, or `suggest-inputs` options, it delegates completion of the recorded command to Fish,
+including after `--`; completion does not run the experiment or write evidence.
+
+### Elvish
+
+Elvish shell has a standalone completion script that completes all subcommands, options and fixed choices like `--format`, falling back to file-name completion for paths. Load it in the current session or add it to `rc.elv`:
+
+```elvish
+eval (slurp < examples/completions/sciproof.elv)
+```
+
+### Nushell
+
+Nushell (`nu`) has a standalone completion definition with extern signatures, flag descriptions, choices, and file paths. Load it into your current Nushell session or add it to `~/.config/nushell/config.nu`:
+
+```nu
+use examples/completions/sciproof.nu *
+```
