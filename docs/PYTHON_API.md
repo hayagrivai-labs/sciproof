@@ -77,15 +77,42 @@ report, and `report.signature` holds its outcome ([Signing](SIGNING.md)).
 ### `list_manifests(directory, *, recursive=False, check=False) -> list[Entry]`
 
 The manifests in a directory, newest first, optionally verified (integrity only);
+`ledger_merkle_root(entries) -> str` computes a domain-separated SHA-256 Merkle root over valid
+entries (`compute_merkle_root`, `merkle_proof`, and `verify_merkle_proof` are also exported).
 `export_in_toto(manifest_path) -> dict` returns the manifest as an in-toto Statement,
 `export_dsse(manifest_path) -> dict` as a DSSE envelope,
 `export_ro_crate(manifest_path) -> dict` as an RO-Crate,
 `export_openlineage(manifest_path) -> list[dict]` as OpenLineage run events,
 `export_typst(manifest_path) -> str` as Typst variables,
 `export_attestation_card(manifest_path) -> str` as a Markdown attestation card,
-`export_zenodo(manifest_path) -> dict` as Zenodo deposition metadata, and
+`export_model_card(manifest_path) -> str` as a HuggingFace Model Card,
+`export_zenodo(manifest_path) -> dict` as Zenodo deposition metadata,
+`export_cff(manifest_path) -> str` as GitHub `CITATION.cff` v1.2.0 metadata,
+`export_requirements(manifest_path) -> str` as pinned `requirements.txt`,
+`export_dockerfile(manifest_path) -> str` as a reproducible `Dockerfile`, and
 `export_bundle(manifest_path, output_path=None) -> Path` as a portable ZIP archive
 ([Listing and exporting](LIST_AND_EXPORT.md)).
+
+### `audit_manifest(path) -> dict` and `doctor_manifest(path) -> dict`
+
+`audit_manifest` computes a transparent 0–100 Reproducibility Readiness Audit score (`Gold`,
+`Silver`, `Bronze`, `Needs Work`) and actionable recommendations for a manifest or `.bundle.zip`.
+`doctor_manifest` compares the manifest's recorded Python, OS, and packages against the current
+live machine without executing anything, returning drift diagnostics and a `pip install` fix.
+
+### `check_paper(paper_path, manifest_path, *, rtol=1e-3, atol=1e-6) -> PaperCheckReport`
+
+Verifies that numbers annotated in a LaTeX, Markdown, or Typst paper match the verified outputs
+of a manifest.
+
+### `init_project(directory=".", *, force=False, dry_run=False) -> InitResult`
+
+Scaffolds a starter `sciproof.policy.toml` and `.github/workflows/sciproof.yml` for a repository.
+
+### `verify_pipeline(path)`, `pipeline_to_mermaid(path) -> str`, `pipeline_to_dot(path) -> str`
+
+Verifies a multi-step `pipeline.toml` DAG and renders its chain-of-custody graph as Mermaid or
+Graphviz DOT ([Pipelines](PIPELINE.md)).
 
 ### `load_manifest(path) -> dict`
 

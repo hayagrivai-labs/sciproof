@@ -99,7 +99,7 @@ your `.pre-commit-config.yaml`:
 ```yaml
 repos:
   - repo: https://github.com/hayagrivai-labs/sciproof
-    rev: v0.7.0
+    rev: v0.8.0
     hooks:
       - id: sciproof-check
       # Optional: validate the conventional sciproof.policy.toml as well.
@@ -233,19 +233,23 @@ the step unless the result is `PASS`.
 
 | Input | Default | Meaning |
 | --- | --- | --- |
-| `manifest` | (required) | the manifest to verify |
+| `manifest` | | the `.sciproof.json` manifest (or `.bundle.zip`) to verify; if omitted (and `pipeline` is empty), runs `sciproof list -r --check --merkle` |
+| `pipeline` | | optional path to a `pipeline.toml` file to verify and render as a Mermaid DAG |
+| `audit` | `false` | run `sciproof inspect --audit` and append the 0–100 Reproducibility Readiness Score |
+| `comment-pr` | `false` | post or update a sticky SciProof verification comment on Pull Requests |
+| `github-token` | `${{ github.token }}` | GitHub token used when `comment-pr` is `true` (needs `pull-requests: write`) |
 | `rerun` | `false` | re-execute the recorded command (**runs the manifest's command**, see above) |
 | `clean-env` | `true` | with `rerun`: give the command a minimal environment |
 | `policy` | | a [policy file](POLICY.md) |
 | `allowed-signers` | | an OpenSSH allowed-signers file ([signing](SIGNING.md)) |
 | `working-directory` | `.` | the directory the paths are relative to |
-| `version` | latest | the SciProof version to install, for example `0.6.0` (the action needs 0.3.0 or later and fails with a clear message on an older one) |
+| `version` | latest | the SciProof version to install, for example `0.8.0` (the action needs 0.3.0 or later and fails with a clear message on an older one) |
 | `extras` | | optional extras to install with SciProof, for example `numpy` to compare `.npy`/`.npz` outputs |
 | `install` | `true` | set to `false` if the job already installed SciProof |
 | `python-version` | | Python version to set up when `install` is true; empty uses the job's current Python without switching interpreters |
 
-Outputs: `result` (`PASS`, `FAIL`, `INCONCLUSIVE`, or `ERROR` if SciProof could not run) and `report`
-(the path of the JSON report). Inputs reach the shell only through environment variables, never by
+Outputs: `result` (`PASS`, `FAIL`, `INCONCLUSIVE`, or `ERROR` if SciProof could not run), `report`
+(the path of the JSON report), and `audit-score` (the 0–100 score when `audit: "true"`). Inputs reach the shell only through environment variables, never by
 string interpolation into the script, so a crafted input cannot inject a command. **`rerun: true`
 executes the command in the manifest**: use it only for manifests your own team committed to a
 protected branch, never for ones that come from a pull request, and pin the action to a tag or a

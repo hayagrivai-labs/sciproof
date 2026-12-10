@@ -73,6 +73,21 @@ Our proposed architecture achieved a test accuracy of \accuracy{} and an F1-scor
 ```
 If the underlying experiment output changes or is modified, your paper's numbers update automatically, or `sciproof verify` alerts you before submission.
 
+To lint numbers already written directly in a LaTeX, Markdown, or Typst draft:
+
+```bash
+sciproof check-paper paper.tex main-experiment.sciproof.json
+```
+
+And to generate an artifact evaluation **Attestation Card**, a **Zenodo** deposition payload, or a self-contained **ZIP evidence bundle** for reviewers:
+
+```bash
+sciproof export main-experiment.sciproof.json --format attestation-card -o ATTESTATION.md
+sciproof export main-experiment.sciproof.json --format zenodo -o deposit.json
+sciproof export main-experiment.sciproof.json --format bundle -o artifact.bundle.zip
+sciproof inspect main-experiment.sciproof.json --audit
+```
+
 ---
 
 ## 3. Calibrate Tolerances for Floating-Point Noise
@@ -134,7 +149,7 @@ If you use SciProof in a published paper or artifact submission, cite it using:
   title = {SciProof: Verifiable Computational Evidence and Reproducibility for Scientific Experiments},
   url = {https://hayagrivai-labs.github.io/sciproof/},
   doi = {10.5281/zenodo.23676138},
-  version = {0.7.0},
+  version = {0.8.0},
   year = {2026}
 }
 ```
