@@ -258,6 +258,7 @@ sciproof suggest-inputs [--input P]... [--output P]... -- COMMAND [ARGS...]
 * Portable Evidence Bundles & Exporters: `sciproof export <manifest> --format bundle` (`.bundle.zip`), `model-card` (HuggingFace), `attestation-card`, `zenodo`, `cff`, `dockerfile`, `requirements`, `latex`, `typst`, `ro-crate`, `in-toto`, `dsse`, `openlineage`.
 * Interactive Dashboards & Merkle Ledger: `sciproof list -r --check --merkle --format html > dashboard.html` and `sciproof diff old.json new.json --format html > diff.html`.
 * 10-Second Setup & AI Agents: `sciproof init` scaffolds policy + CI workflow; `sciproof mcp` runs the read-only Model Context Protocol server over stdio.
+* Native Shell Completions: zero-dependency tab completion scripts for 6 shells (`bash`, `zsh`, `fish`, `powershell`, `elvish`, `nushell`) in [`examples/completions/`](https://github.com/hayagrivai-labs/sciproof/tree/main/examples/completions).
 * `--clean-env` gives a rerun only a minimal environment (`PATH`, temp directories and the
   numerics-related variables SciProof records) instead of all of yours, so a manifest from
   someone else cannot read your credentials from it. `--pass-env NAME` adds a variable. It

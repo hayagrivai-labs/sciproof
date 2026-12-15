@@ -4,26 +4,26 @@ import { BASE } from '../../site.config.mjs';
 // not testimonials: nobody is quoted and no adoption is claimed.
 const people = [
   {
-    who: 'PhD students',
-    text: 'Before submitting, capture the script that produced a figure and keep the manifest with the thesis repository. Months later, `sciproof verify` tells you whether the data and outputs are still the ones you reported, and `--rerun` whether the figure still comes out of the same command.',
+    who: 'PhD students & authors',
+    text: 'Before submitting, capture the script that produced a figure, export macros or lint your draft with `sciproof check-paper`, and keep the manifest or `.bundle.zip` with the thesis repository. Months later, `sciproof verify` tells you whether the data and outputs still match.',
     link: 'docs/getting-started/',
     label: 'Getting started',
   },
   {
     who: 'Reviewers and artifact evaluators',
-    text: 'Given a manifest, run `sciproof inspect` first: it shows the command, environment and hashes without executing anything. Re-run only if you trust the command, ideally in a disposable VM, and read the verdict, including what was not checked.',
+    text: 'Given a manifest or `.bundle.zip`, run `sciproof inspect --audit` and `--doctor` first: see the command, 0-100 readiness score, and package drift without executing anything. Re-run only if you trust the command, ideally in a disposable VM.',
     link: 'docs/security/',
     label: 'Threat model',
   },
   {
-    who: 'ML engineers',
-    text: 'Declare model metrics as numeric outputs with an explicit `rtol`/`atol`, so a re-run on slightly different numerics is judged by a tolerance you wrote down, and an unrelated change shows up as a FAIL instead of a shrug.',
+    who: 'ML engineers & AI agents',
+    text: 'Declare model metrics with an explicit `rtol`/`atol`, export HuggingFace `model-card` metadata, or run `sciproof mcp` so Claude, Cursor, and coding agents verify benchmark numbers instead of hallucinating them.',
     link: 'docs/tutorial-numpy-pandas/',
     label: 'NumPy & pandas tutorial',
   },
   {
     who: 'CI pipelines',
-    text: 'A job can run `sciproof verify --json` and fail on exit code 1 (FAIL) or 2 (INCONCLUSIVE). Integrity checks execute nothing; re-execution belongs only in trusted pipelines.',
+    text: 'Bootstrap with `sciproof init`, run `sciproof list --check --merkle --format html` or `sciproof verify --json`, and fail on exit code 1 (FAIL) or 2 (INCONCLUSIVE). Integrity checks execute nothing.',
     link: 'docs/ci/',
     label: 'Using SciProof in CI',
   },

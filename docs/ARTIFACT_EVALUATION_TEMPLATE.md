@@ -27,10 +27,14 @@ Reviewers can verify the complete paper artifacts in **under 2 minutes** without
 # 1. Install SciProof (zero dependencies, requires Python 3.11+)
 pip install sciproof
 
-# 2. Check evidence integrity (offline, instant)
+# 2. Check evidence integrity (offline, instant) — works on .sciproof.json or .bundle.zip
 sciproof verify baseline.sciproof.json
 
-# 3. (Optional) Re-execute the experiment and verify within tolerances
+# 3. Check 0-100 Reproducibility Readiness Audit & lint paper numbers
+sciproof inspect baseline.sciproof.json --audit
+sciproof check-paper paper.tex baseline.sciproof.json
+
+# 4. (Optional) Re-execute the experiment and verify within tolerances
 sciproof verify baseline.sciproof.json --rerun --yes
 ```
 

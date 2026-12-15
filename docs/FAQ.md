@@ -34,24 +34,20 @@ telemetry, and the package has no runtime dependencies (see [Contributing](../CO
 
 ## Can I complete subcommands and options in my shell?
 
-Install the optional completion extra in the environment that provides `sciproof`:
+Yes. Standalone, zero-dependency tab-completion scripts for **6 shells** live in
+`examples/completions/`: Bash (`sciproof.bash`), Zsh (`_sciproof`), Fish (`sciproof.fish`),
+PowerShell (`sciproof.ps1`), Elvish (`sciproof.elv`), and Nushell (`sciproof.nu`). See
+[CLI](CLI.md#shell-completion) for one-line setup instructions.
+
+You can also use the optional `argcomplete` extra in Bash/Zsh:
 
 ```bash
 pip install 'sciproof[completion]'
 eval "$(register-python-argcomplete sciproof)"
 ```
 
-The registration works in Bash and Zsh; add the `eval` line to `~/.bashrc` or
-`~/.zshrc` to keep it in new shells. Activate the same Python environment first,
-so both `sciproof` and `register-python-argcomplete` are on `PATH`.
-
-For example, `sciproof cap<TAB>` completes `capture`, `sciproof capture --out<TAB>`
-offers output flags, and `sciproof verify --format j<TAB>` offers `json` and `junit`.
-Completions come from the CLI parser, including subcommands, long options and
-declared choices. Completion stops before executing a SciProof command; it does
-not inspect or rerun a manifest. The ordinary installation needs no completion
-dependency. Bash and Zsh are supported by
-[argcomplete](https://kislyuk.github.io/argcomplete/); other shells are not covered here.
+Completions come from the CLI parser, including subcommands, long options, and declared choices,
+and never inspect or rerun a manifest.
 
 ## Which tolerance should I choose?
 
@@ -71,7 +67,9 @@ see the limits listed in [Concepts](CONCEPTS.md).
 
 ## Are manifests signed?
 
-No. A tested recipe using `ssh-keygen -Y` is described in [Signing manifests](DESIGN_SIGNING.md).
+Optionally, yes. Run `sciproof sign <manifest> --key <ssh-private-key>` to write a detached
+`.sig` signature via OpenSSH (`ssh-keygen -Y`), and verify it with
+`sciproof verify <manifest> --allowed-signers <file>`. See [Signing manifests](SIGNING.md).
 
 ## How is it different from DVC or MLflow?
 
