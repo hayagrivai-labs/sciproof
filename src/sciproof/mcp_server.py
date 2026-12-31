@@ -181,7 +181,7 @@ def _call_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
                 "content": [{"type": "text", "text": f"Unknown tool: {name}"}],
             }
         return {"isError": False, "content": [{"type": "text", "text": text}]}
-    except (SciProofError, KeyError, TypeError, ValueError) as exc:
+    except (SciProofError, KeyError, TypeError, ValueError, OSError) as exc:
         return {"isError": True, "content": [{"type": "text", "text": f"error: {exc}"}]}
 
 
