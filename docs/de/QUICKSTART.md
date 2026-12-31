@@ -56,10 +56,10 @@ SciProof vergleicht die neuen Ergebnisse mit den aufgezeichneten Ergebnissen und
 Du kannst aufgezeichnete Ergebnisse in LaTeX exportieren, um sie in wissenschaftlichen Publikationen zu verwenden.
 
 ```console
-sciproof export baseline.sciproof.json --format latex -o values.tex
+sciproof export baseline.sciproof.json --format latex -o values.tex --value piEstimate examples/out/results.json '$.pi_estimate'
 ```
 
-Die exportierten Werte können in LaTeX-Dokumenten verwendet werden.
+Die exportierten Werte können in LaTeX-Dokumenten verwendet werden. Mit `--value` exportierst du zusätzlich einen konkreten Wert aus einer deklarierten Ausgabedatei.
 
 ## Weitere Informationen
 
