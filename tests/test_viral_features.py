@@ -206,6 +206,9 @@ def test_sciproof_init_wizard(tmp_path: Path, capsys):
     init_out = capsys.readouterr().out
     assert "Created sciproof.policy.toml" in init_out
     assert "Created .github/workflows/sciproof.yml" in init_out
+    workflow = (tmp_path / ".github" / "workflows" / "sciproof.yml").read_text(encoding="utf-8")
+    assert "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1" in workflow
+    assert "actions/checkout@v4" not in workflow
     assert "%%sciproof" in init_out
     assert "sciproof check-paper" in init_out
     assert '"args": ["mcp"]' in init_out
